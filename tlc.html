@@ -55,6 +55,9 @@
 
 <h2>Teorema del limite centrale: popolazioni binomiale e uniforme</h2>
 
+<div class="sidebar" id="sidebar">
+       <div class="help" style="font-size: 15px;" ><b>Descrizione.</b> Analisi della convergenza in legge della successione delle distribuzioni delle medie campionarie in base al teorema di De-Moivre Laplace/Teorema del limite centrale.<p></div>
+
 <div class="tabs" id="tabs">
   <button class="active" data-tab="b1">1. Popolazione binomiale</button>
   <button data-tab="b2">2. Binomiale – diversi valori di p</button>
@@ -65,7 +68,7 @@
 <div class="tab active" id="tab_b1">
   <div class="sidebar" data-id="b1">
     <p>Popolazione \(B(m, p)\): \(\mu = mp\), \(\sigma^2 = mp(1-p)\).</p>
-    <p>Per il teorema di De Moivre-Laplace / TLC: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
+    <p>Per il teorema di De Moivre-Laplace / Teorema del Limite Centrale: $$\bar X_n \approx N\!\left(\mu, \frac{\sigma^2}{n}\right)$$</p>
     <div class="fg"><label class="lab" for="b1_m">Numero di prove m (m = 1: Bernoulli)</label><input type="number" id="b1_m" value="1" min="1" max="100" step="1"></div>
     <div class="fg"><label class="lab" for="b1_p">Probabilità di successo p <span class="val" id="b1_p_val">0.1</span></label>
       <input type="range" id="b1_p" min="0.01" max="0.99" step="0.01" value="0.1"><div class="lim"><span>0.01</span><span>0.99</span></div></div>

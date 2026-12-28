@@ -52,7 +52,7 @@
 <body>
 
 <nav id="nav">
-  <span class="brand">Comprendere il coefficiente di correlazione lineare r</span>
+  <span class="brand"> <b style="font-size: 22px;">Comprendere il coefficiente di correlazione lineare r </b></span>
   <button class="active" data-p="p1">1 · Esplora r</button>
   <button data-p="p2">2 · Indovina r</button>
   <button data-p="p3">3 · Costruisci la nube di punti</button>
@@ -63,6 +63,8 @@
 <!-- ======================= 1. Esplora r ======================= -->
 <div class="page active" id="p1">
   <div class="sidebar">
+    <div class="help" style="font-size: 15px;"><b>Descrizione.</b> Analisi della distribuzione di dati bivariati (e della corrispontende retta di regressione) al variare del valore del coefficiente di correlazione obiettivo e della numerosità campionaria.<p></div>
+
     <div class="fg"><label class="lab">Correlazione obiettivo ρ <span class="val" id="rho_v">0.6</span></label>
       <input type="range" id="rho" min="-1" max="1" step="0.05" value="0.6"><div class="lim"><span>-1</span><span>1</span></div></div>
     <div class="fg"><label class="lab">Numerosità campionaria n <span class="val" id="n_v">50</span></label>
@@ -90,7 +92,9 @@
 <!-- ======================= 2. Indovina r ======================= -->
 <div class="page" id="p2">
   <div class="sidebar">
-    <div class="fg"><label class="lab">La tua stima di r <span class="val" id="guess_v">0</span></label>
+       <div class="help" style="font-size: 15px;" ><b>Descrizione.</b> Sulla base della forma della nube di punti assegna la tua stima del coefficiente di correlazione lineare e confrontala con il valore vero.<p></div>
+
+    <div class="fg" style="margin-top: 25px;"><label class="lab">La tua stima di r <span class="val" id="guess_v">0</span></label>
       <input type="range" id="guess" min="-1" max="1" step="0.01" value="0"><div class="lim"><span>-1</span><span>1</span></div></div>
     <button class="btn primary" id="submit">Invia la stima</button>
     <button class="btn" id="newround">⏩ Grafico successivo</button>
@@ -109,7 +113,9 @@
 <!-- ======================= 3. Costruisci la tua ======================= -->
 <div class="page" id="p3">
   <div class="sidebar">
-    <div class="fg radio"><label class="lab">Cliccando sul grafico si…</label>
+    <div class="help" style="font-size: 15px;" ><b>Descrizione.</b> Guarda come varia il coefficiente di correlazione (e la retta di regressione) aggiungendo o togliendo un punto nei dati.<p></div>
+
+    <div class="fg radio" style="margin-top: 25px;"><label class="lab">Cliccando sul grafico si…</label>
       <label><input type="radio" name="clickmode" value="add" checked> Aggiunge un punto</label>
       <label><input type="radio" name="clickmode" value="remove"> Rimuove il punto più vicino</label></div>
     <div class="fg chk">
@@ -137,7 +143,9 @@
 <!-- ======================= 4. Trappole ======================= -->
 <div class="page" id="p4">
   <div class="sidebar">
-    <div class="fg"><label class="lab" for="case">Situazione</label>
+     <div class="help" style="font-size: 15px;" ><b>Descrizione.</b> Mediante analisi grafica si capisce il significato del termine <em>lineare</em> nel coefficiente di correlazione lineare.<p></div>
+
+    <div class="fg" style="margin-top: 25px;"><label class="lab" for="case">Situazione</label>
       <select id="case">
         <option value="parabola">Forte ma non lineare (parabola)</option>
         <option value="circle">Dipendenza senza correlazione (cerchio)</option>
@@ -169,7 +177,9 @@
 <!-- ======================= 5. Variabilità campionaria ======================= -->
 <div class="page" id="p5">
   <div class="sidebar">
-    <div class="fg"><label class="lab">Correlazione nella popolazione ρ <span class="val" id="rho5_v">0.3</span></label>
+     <div class="help" style="font-size: 15px;" ><b>Descrizione.</b> Analisi del coefficiente di correlazione lineare campionario (inferenza statistica)  nel coefficiente di correlazione lineare.<p></div>
+
+    <div class="fg" style="margin-top: 25px;"><label class="lab">Correlazione nella popolazione ρ <span class="val" id="rho5_v">0.3</span></label>
       <input type="range" id="rho5" min="-0.95" max="0.95" step="0.05" value="0.3"><div class="lim"><span>-0.95</span><span>0.95</span></div></div>
     <div class="fg"><label class="lab">Numerosità campionaria n <span class="val" id="n5_v">20</span></label>
       <input type="range" id="n5" min="5" max="300" step="1" value="20"><div class="lim"><span>5</span><span>300</span></div></div>

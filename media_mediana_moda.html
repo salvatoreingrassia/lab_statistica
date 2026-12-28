@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come cambiano media, mediana e moda al variare di un solo dato</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 14px 0 8px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .sidebar h4 { margin-top: 0; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  textarea { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+  textarea:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 10px; border-top: 1px solid #ddd; }
+  td:last-child { text-align: right; }
+  .plot { width: 100%; }
+</style>
+</head>
+<body>
+
+<h2>Come cambiano media, mediana e moda al variare di un solo dato</h2>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="help" style="font-size: 15px;"><b>Descrizione.</b>Tieni fisso un insieme di dati e sposta un solo punto aggiuntivo. Osserva come media, mediana e moda variano in modo diverso mentre quel punto si sposta lungo la retta dei numeri. La densità è stimata mediante funzioni kernel. <p></div>
+    <div class="fg"><label class="lab" for="fixed_values">Dati fissi (separati da virgole):</label>
+      <textarea id="fixed_values" rows="3">2,3,3,4,5,6,7,8,9</textarea></div>
+    <div class="fg"><label class="lab" for="moving_value">Valore del punto mobile: <span class="val" id="mv_v">3</span></label>
+      <input type="range" id="moving_value" min="-10" max="20" step="0.5" value="3">
+      <div class="lim"><span id="mv_min">-10</span><span id="mv_max">20</span></div></div>
+    <hr>
+    <h4>Statistiche attuali</h4>
+    <div id="stats_table"></div>
+  </div>
+
+  <div class="main">
+    <h4>Dati</h4>
+    <div id="dot_plot" class="plot" style="height:220px"></div>
+    <h4>Densità stimata dei dati attuali (con media, mediana e moda)</h4>
+    <div id="density_plot" class="plot" style="height:300px"></div>
+    <h4>Media, mediana e moda al variare del punto mobile</h4>
+    <div id="trend_plot" class="plot" style="height:380px"></div>
+    <p style="margin-top:18px">La <span style="color:red">media</span> si sposta in modo regolare e continuo insieme
+      al punto mobile — è sensibile a ogni valore, compresi quelli estremi. La <span style="color:blue">mediana</span>
+      resta costante per lunghi tratti e salta solo quando il punto mobile supera i valori vicini — è robusta rispetto
+      agli outlier. La <span style="color:magenta">moda</span> tende a restare vicino al gruppo più denso di punti fissi
+      e per lo più ignora il punto mobile, tranne quando è il punto mobile stesso a creare una nuova zona densa.</p>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Media, mediana e moda al variare di un solo dato — versione HTML/JS
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// ---- funzioni statistiche (come in R) -------------------------------------
+const mean = x => x.reduce((a, b) => a + b, 0) / x.length;
+const sd = x => { const m = mean(x); return Math.sqrt(x.reduce((a, v) => a + (v - m) ** 2, 0) / (x.length - 1)); };
+function quantile(x, p) { const s = [...x].sort((a, b) => a - b), h = (s.length - 1) * p, lo = Math.floor(h), hi = Math.ceil(h);
+  return s[lo] + (h - lo) * (s[hi] - s[lo]); }
+const median = x => quantile(x, 0.5);
+
+// density(): kernel gaussiano, banda bw.nrd0, 512 punti da min − 3bw a max + 3bw
+function density(x) {
+  const n = x.length, hi = sd(x);
+  let lo = Math.min(hi, (quantile(x, 0.75) - quantile(x, 0.25)) / 1.34);
+  if (!(lo > 0)) lo = hi || Math.abs(x[0]) || 1;
+  const bw = 0.9 * lo * Math.pow(n, -0.2), a = Math.min(...x) - 3 * bw, b = Math.max(...x) + 3 * bw;
+  const c = 1 / (n * bw * Math.sqrt(2 * Math.PI)), gx = [], gy = [];
+  for (let i = 0; i < 512; i++) {
+    const t = a + (b - a) * i / 511; let s = 0;
+    for (const v of x) { const z = (t - v) / bw; s += Math.exp(-0.5 * z * z); }
+    gx.push(t); gy.push(s * c);
+  }
+  return { x: gx, y: gy };
+}
+
+// Stima della moda: per dati che sembrano continui (tutti distinti) si usa il picco
+// della densità stimata; se ci sono valori ripetuti si usa il valore più frequente
+function calcMode(x) {
+  x = x.filter(Number.isFinite);
+  if (x.length < 2) return NaN;
+  const conta = new Map(); x.forEach(v => conta.set(v, (conta.get(v) || 0) + 1));
+  if (conta.size === x.length) {
+    const d = density(x); let im = 0; d.y.forEach((v, i) => { if (v > d.y[im]) im = i; });
+    return d.x[im];
+  }
+  let best = null, bc = 0; conta.forEach((c, v) => { if (c > bc) { bc = c; best = v; } });   // primo massimo, in ordine di comparsa
+  return best;
+}
+
+function parseValues(txt) {
+  return txt.split(",").map(s => s.trim())
+    .map(s => (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN)).filter(Number.isFinite);
+}
+const r2 = v => String(Math.round(v * 100) / 100);        // round(x, 2) stampato da R
+
+// ---- stato --------------------------------------------------------------------
+const DEFAULT = [2, 3, 3, 4, 5, 6, 7, 8, 9];
+function fixedVals() { const v = parseValues($("fixed_values").value); return v.length < 2 ? DEFAULT : v; }
+let ultimiFissi = null;
+
+// Mantiene l'intervallo del cursore allineato con quello dei dati fissi
+function aggiornaCursore() {
+  const v = fixedVals(), chiave = v.join(",");
+  if (chiave === ultimiFissi) return;
+  ultimiFissi = chiave;
+  const mn = Math.min(...v), mx = Math.max(...v), pad = Math.max((mx - mn) * 0.6, 1);
+  const lo = Math.floor(mn - pad), hi = Math.ceil(mx + pad), s = $("moving_value"), cur = Number(s.value);
+  const nuovo = cur < lo || cur > hi ? median(v) : cur;
+  s.min = lo; s.max = hi; s.value = nuovo;
+  $("mv_min").textContent = lo; $("mv_max").textContent = hi; $("mv_v").textContent = s.value;
+}
+
+// ---- grafici --------------------------------------------------------------------
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" };
+const pad4 = (lo, hi) => { const d = (hi - lo) * 0.04 || 0.5; return [lo - d, hi + d]; };      // xaxs = "r"
+const asse = (r, t) => ({ range: r, title: { text: t }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" });
+const vline = (x, color, dash, width = 2) => ({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: 0, y1: 1, line: { color, dash, width } });
+const legenda = (x, xa) => ({ x, xanchor: xa, y: 0.98, bgcolor: "rgba(0,0,0,0)" });
+const vuoto = (name, line) => ({ type: "scatter", mode: "lines", x: [null], y: [null], name, line, hoverinfo: "skip" });
+
+function render() {
+  aggiornaCursore();
+  const fv = fixedVals(), mv = Number($("moving_value").value), vals = [...fv, mv];
+  $("mv_v").textContent = mv;
+  const m = mean(vals), med = median(vals), mo = calcMode(vals);
+
+  // punti fissi e punto mobile
+  const xmn = Math.min(...vals), xmx = Math.max(...vals), p = Math.max((xmx - xmn) * 0.1, 0.5);
+  Plotly.react("dot_plot", [
+    { type: "scatter", mode: "markers", x: fv, y: fv.map(() => 1), name: "Punti fissi", marker: { color: "#666666", size: 12 }, hovertemplate: "%{x}<extra></extra>" },
+    { type: "scatter", mode: "markers", x: [mv], y: [1], name: "Punto mobile", marker: { color: "orange", size: 15, symbol: "triangle-up" }, hovertemplate: "%{x}<extra></extra>" }
+  ], { font, xaxis: asse(pad4(xmn - p, xmx + p), "Valore"), yaxis: { ...asse(pad4(0.5, 1.5), ""), showticklabels: false, ticks: "" },
+       legend: legenda(0.99, "right"), plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 20, r: 15, t: 10, b: 50 } }, cfg);
+
+  // densità con media, mediana e moda
+  if (new Set(vals).size < 2) {
+    Plotly.react("density_plot", [], { font, xaxis: { visible: false }, yaxis: { visible: false },
+      annotations: [{ text: "Aggiungi altri valori distinti per stimare una densità.", xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, font: { size: 14 } }],
+      plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 20, r: 15, t: 10, b: 20 } }, cfg);
+  } else {
+    const d = density(vals), ymax = Math.max(...d.y);
+    const rug = (xs, color, w) => xs.map(x => ({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: 0, y1: 0.04, line: { color, width: w } }));
+    Plotly.react("density_plot", [
+      { type: "scatter", mode: "lines", x: d.x, y: d.y, fill: "tozeroy", fillcolor: "rgba(179,179,179,0.4)", line: { color: "black", width: 2 }, showlegend: false,
+        hovertemplate: "x = %{x:.2f}<br>densità %{y:.4f}<extra></extra>" },
+      vuoto("Media = " + r2(m), { color: "red", width: 2, dash: "dash" }),
+      vuoto("Mediana = " + r2(med), { color: "blue", width: 2, dash: "dash" }),
+      vuoto("Moda ≈ " + r2(mo), { color: "magenta", width: 2, dash: "dash" })
+    ], { font, xaxis: asse(pad4(d.x[0], d.x[511]), "Valore"), yaxis: asse(pad4(0, ymax), "Densità"),
+         shapes: [...rug(vals, "#666666", 1.5), ...rug([mv], "orange", 2.5),
+                  vline(m, "red", "dash"), vline(med, "blue", "dash"), vline(mo, "magenta", "dash")],
+         legend: legenda(0.99, "right"), plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 10, b: 50 } }, cfg);
+  }
+
+  // andamento delle tre statistiche al variare del punto mobile
+  const fmn = Math.min(...fv), fmx = Math.max(...fv), pd = Math.max((fmx - fmn) * 0.6, 1);
+  const g0 = Math.floor(fmn - pd), g1 = Math.ceil(fmx + pd);
+  const grid = Array.from({ length: 120 }, (_, i) => g0 + (g1 - g0) * i / 119);
+  const mg = grid.map(v => mean([...fv, v])), dg = grid.map(v => median([...fv, v])), og = grid.map(v => calcMode([...fv, v]));
+  const tutti = [...mg, ...dg, ...og].filter(Number.isFinite);
+  Plotly.react("trend_plot", [
+    { type: "scatter", mode: "lines", x: grid, y: mg, name: "Media", line: { color: "red", width: 2 }, hovertemplate: "%{x:.2f} → %{y:.2f}<extra>Media</extra>" },
+    { type: "scatter", mode: "lines", x: grid, y: dg, name: "Mediana", line: { color: "blue", width: 2 }, hovertemplate: "%{x:.2f} → %{y:.2f}<extra>Mediana</extra>" },
+    { type: "scatter", mode: "lines", x: grid, y: og, name: "Moda", line: { color: "magenta", width: 2, dash: "dash" }, hovertemplate: "%{x:.2f} → %{y:.2f}<extra>Moda</extra>" }
+  ], { font, xaxis: asse(pad4(g0, g1), "Valore del punto mobile"), yaxis: asse(pad4(Math.min(...tutti), Math.max(...tutti)), "Valore della statistica"),
+       shapes: [vline(mv, "orange", "dot")], legend: legenda(0.01, "left"),
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 10, b: 50 } }, cfg);
+
+  $("stats_table").innerHTML = `<table>
+    <tr><td>Media</td><td>${m.toFixed(2)}</td></tr>
+    <tr><td>Mediana</td><td>${med.toFixed(2)}</td></tr>
+    <tr><td>Moda (stimata)</td><td>${Number.isFinite(mo) ? mo.toFixed(2) : "NA"}</td></tr>
+    <tr><td>N (incluso il punto mobile)</td><td>${vals.length}</td></tr></table>`;
+}
+
+$("fixed_values").addEventListener("input", render);
+$("moving_value").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

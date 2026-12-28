@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulazione di dati da una distribuzione Ipergeometrica(N, K, m)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 14px 0 8px; }
+  .sidebar h4 { margin-top: 4px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label { display: block; margin: 3px 0; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  button.btn { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 5px 10px; border-top: 1px solid #ddd; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #freq_table th:first-child, #freq_table td:first-child { text-align: right; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  #bar_plot { width: 100%; height: 480px; }
+</style>
+</head>
+<body>
+
+<h2>Simulazione di dati da una distribuzione Ipergeometrica (N, K, m)</h2>
+
+<div class="layout">
+  <div class="sidebar">
+     <div class="help" style="font-size: 15px;"> <b>Descrizione.</b> Un'urna contiene N palline, di cui K bianche (successi). Si estraggono m palline senza
+      reinserimento e si conta il numero X di palline bianche. Ripeti l'esperimento n volte e confronta le frequenze
+      relative osservate con le probabilità teoriche P(X = k). Al crescere di n, le altezze delle barre si avvicinano ai punti rossi.</div>
+    <div class="fg"><label class="lab">Numero di palline nell'urna (N): <span class="val" id="N_v">50</span></label>
+      <input type="range" id="N" min="2" max="200" step="1" value="50"><div class="lim"><span>2</span><span>200</span></div></div>
+    <div class="fg"><label class="lab">Numero di palline bianche (K): <span class="val" id="K_v">15</span></label>
+      <input type="range" id="K" min="0" max="50" step="1" value="15"><div class="lim"><span>0</span><span id="K_max">50</span></div></div>
+    <div class="fg"><label class="lab">Numero di estrazioni (m): <span class="val" id="m_v">10</span></label>
+      <input type="range" id="m" min="1" max="50" step="1" value="10"><div class="lim"><span>1</span><span id="m_max">50</span></div></div>
+    <div class="fg"><label class="lab">Numerosità campionaria (n): <span class="val" id="n_v">100</span></label>
+      <input type="range" id="n" min="5" max="1000000" step="5" value="100"><div class="lim"><span>5</span><span>1.000.000</span></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="show_pmf" checked> Mostra la distribuzione teorica P(X = k)</label>
+      <label><input type="checkbox" id="show_binom"> Confronta con la Binomiale(m, K/N) (estrazioni con reinserimento)</label>
+      <label><input type="checkbox" id="show_mean"> Mostra la media teorica e quella campionaria</label>
+    </div>
+    <button class="btn" id="resample">↻ Estrai un nuovo campione</button>
+    <hr>
+    <h4>Campione e teoria a confronto</h4>
+    <div id="stats_table"></div>
+  </div>
+
+  <div class="main">
+    <div id="bar_plot"></div>
+    <p style="margin-top:16px">Le barre mostrano le frequenze relative (la loro somma è 1), quindi si possono
+      confrontare direttamente con le probabilità teoriche P(X = k), indicate dai punti rossi. La media è la stessa
+      della binomiale con p = K/N, ma la varianza è più piccola di un fattore (N - m)/(N - 1), il fattore di correzione
+      per popolazioni finite: estraendo senza reinserimento l'urna si "svuota" e la variabilità diminuisce. Quando N è
+      molto più grande di m le due distribuzioni quasi coincidono.</p>
+    <h4>Frequenze relative e probabilità teoriche</h4>
+    <div id="freq_table"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Simulazione di dati da una distribuzione Ipergeometrica(N, K, m)
+//  Urna con N palline, K bianche; m estrazioni senza reinserimento;
+//  X = numero di palline bianche estratte. Versione HTML/JavaScript.
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// generatore con seme (mulberry32)
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---- probabilità ---------------------------------------------------------------
+function lchoose(n, k) { if (k < 0 || k > n) return -Infinity; let s = 0; for (let i = 1; i <= k; i++) s += Math.log((n - k + i) / i); return s; }
+const dhyper = (k, K, N, m) => Math.exp(lchoose(K, k) + lchoose(N - K, m - k) - lchoose(N, m));
+function dbinom(k, n, p) {
+  if (p === 0) return k === 0 ? 1 : 0;
+  if (p === 1) return k === n ? 1 : 0;
+  return Math.exp(lchoose(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+
+// pretty() di R, per le etichette dell'asse x
+function pretty(lo, hi, ndiv = 5) {
+  const h = 1.5, h5 = 0.5 + 1.5 * h, eps = 1e-10;
+  let cell = hi - lo; if (cell === 0) cell = Math.abs(lo) || 1; else cell /= ndiv;
+  const base = Math.pow(10, Math.floor(Math.log10(cell)));
+  let unit = base, ns;
+  if ((ns = 2 * base) - cell < h * (cell - unit)) { unit = ns;
+    if ((ns = 5 * base) - cell < h5 * (cell - unit)) { unit = ns;
+      if ((ns = 10 * base) - cell < h * (cell - unit)) unit = ns; } }
+  ns = Math.floor(lo / unit + eps); let nu = Math.ceil(hi / unit - eps);
+  while (ns * unit > lo + eps * unit) ns--; while (nu * unit < hi - eps * unit) nu++;
+  const out = []; for (let i = ns; i <= nu; i++) out.push(+(i * unit).toPrecision(12));
+  return out;
+}
+
+// ---- parametri --------------------------------------------------------------------
+const val = id => Number($(id).value);
+// K e m non possono superare N: si aggiornano gli estremi dei cursori
+function limiti() {
+  const N = val("N");
+  ["K", "m"].forEach(id => { const s = $(id); s.max = N; if (Number(s.value) > N) s.value = N;
+    $(id + "_max").textContent = N; $(id + "_v").textContent = s.value; });
+}
+function pars() {
+  const N = val("N"), K = val("K"), m = val("m"), p = K / N;
+  return { N, K, m, p, kmin: Math.max(0, m - (N - K)), kmax: Math.min(m, K), mean: m * p, var: m * p * (1 - p) * (N - m) / (N - 1) };
+}
+
+// ---- campione: nuovo con il pulsante o quando cambiano n, N, K o m -----------------
+let seme = 1, x = null;
+function estrai() {
+  const q = pars(), n = val("n");
+  setSeed(seme + 2026);
+  // inversione sulla funzione di ripartizione (al più 51 valori possibili): esatta
+  const cdf = []; let F = 0;
+  for (let k = 0; k <= q.m; k++) { F += k >= q.kmin && k <= q.kmax ? dhyper(k, q.K, q.N, q.m) : 0; cdf.push(F); }
+  x = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const u = rng() * F; let k = q.kmin; while (k < q.kmax && u > cdf[k]) k++; x[i] = k; }
+}
+
+function render() {
+  const q = pars(), n = x.length, showB = $("show_binom").checked;
+  const k = Array.from({ length: q.m + 1 }, (_, i) => i), cnt = new Array(q.m + 1).fill(0);
+  for (let i = 0; i < n; i++) cnt[x[i]]++;
+  const oss = cnt.map(c => c / n), teo = k.map(v => (v >= q.kmin && v <= q.kmax ? dhyper(v, q.K, q.N, q.m) : 0)), bin = k.map(v => dbinom(v, q.m, q.p));
+  const ymax = Math.max(...oss, ...teo, ...(showB ? bin : [])) * 1.15;
+  let s = 0, mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { s += x[i]; if (x[i] < mn) mn = x[i]; if (x[i] > mx) mx = x[i]; }
+  const media = s / n; let ss = 0; for (let i = 0; i < n; i++) ss += (x[i] - media) ** 2;
+  const varianza = ss / (n - 1);
+
+  const tr = [{ type: "bar", x: k, y: oss, width: 0.8, showlegend: false, marker: { color: "lightblue", line: { color: "white", width: 1 } },
+                customdata: cnt, hovertemplate: "k = %{x}<br>frequenza relativa %{y:.4f}<br>%{customdata} valori<extra></extra>" }];
+  const shapes = [];
+  if ($("show_pmf").checked) {
+    const sx = [], sy = []; k.forEach((v, i) => { sx.push(v, v, null); sy.push(0, teo[i], null); });
+    tr.push({ type: "scatter", mode: "lines", x: sx, y: sy, line: { color: "red", width: 1.5 }, showlegend: false, hoverinfo: "skip" });
+    tr.push({ type: "scatter", mode: "markers", x: k, y: teo, marker: { color: "red", size: 9 }, name: "Ipergeometrica: P(X = k)",
+              hovertemplate: "k = %{x}<br>P(X = k) = %{y:.4f}<extra></extra>" });
+  }
+  if (showB)       // binomiale con la stessa p = K/N (estrazioni con reinserimento)
+    tr.push({ type: "scatter", mode: "markers", x: k.map(v => v + 0.15), y: bin, marker: { color: "darkgreen", size: 10, symbol: "x-thin-open", line: { width: 2, color: "darkgreen" } },
+              name: `Binomiale(${q.m}, ${q.p.toFixed(3)})`, customdata: k, hovertemplate: "k = %{customdata}<br>binomiale %{y:.4f}<extra></extra>" });
+  if ($("show_mean").checked) {
+    const vl = (xv, color, dash) => shapes.push({ type: "line", xref: "x", yref: "paper", x0: xv, x1: xv, y0: 0, y1: 1, line: { color, dash, width: 2 } });
+    vl(q.mean, "red", "dash"); vl(media, "darkblue", "dot");
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], line: { color: "red", dash: "dash", width: 2 }, name: "Media teorica mK/N" });
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], line: { color: "darkblue", dash: "dot", width: 2 }, name: "Media campionaria" });
+  }
+  const dx = (q.m + 1) * 0.04, ticks = pretty(0, q.m).filter(t => t >= -0.5 - dx && t <= q.m + 0.5 + dx);
+  const asse = { showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" };
+  Plotly.react("bar_plot", tr, {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `Frequenze relative di n = ${n} valori da Ipergeometrica(N = ${q.N}, K = ${q.K}, m = ${q.m})`, font: { size: 14 } },
+    xaxis: { ...asse, range: [-0.5 - dx, q.m + 0.5 + dx], tickvals: ticks, title: { text: "k (numero di palline bianche estratte)" } },
+    yaxis: { ...asse, range: [-0.04 * ymax, ymax * 1.04], title: { text: "Frequenza relativa / probabilità" } },
+    shapes, showlegend: true, legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(0,0,0,0)" },
+    plot_bgcolor: "white", paper_bgcolor: "white", hovermode: "closest", margin: { l: 65, r: 20, t: 50, b: 55 }
+  }, { responsive: true, displaylogo: false });
+
+  // round(…, 3) mostrato da renderTable con il numero di decimali predefinito (2)
+  const f2 = v => (Math.round(v * 1000) / 1000).toFixed(2), vb = q.m * q.p * (1 - q.p);
+  const righe = [["Media", media, q.mean, q.mean], ["Varianza", varianza, q.var, vb], ["Deviazione standard", Math.sqrt(varianza), Math.sqrt(q.var), Math.sqrt(vb)],
+                 ["Minimo", mn, q.kmin, 0], ["Massimo", mx, q.kmax, q.m]];
+  $("stats_table").innerHTML = `<table><thead><tr><th>Quantità</th><th>Campione</th><th>Teoria</th>${showB ? "<th>Binomiale</th>" : ""}</tr></thead><tbody>` +
+    righe.map(r => `<tr><td>${r[0]}</td><td>${f2(r[1])}</td><td>${f2(r[2])}</td>${showB ? `<td>${f2(r[3])}</td>` : ""}</tr>`).join("") + "</tbody></table>";
+  // solo i valori possibili
+  const ks = k.filter(v => v >= q.kmin && v <= q.kmax);
+  $("freq_table").innerHTML = `<table><thead><tr><th>k</th><th>Frequenza relativa</th><th>P(X = k)</th><th>Differenza</th>${showB ? "<th>Binomiale P(X = k)</th>" : ""}</tr></thead><tbody>` +
+    ks.map(v => `<tr><td>${v}</td><td>${oss[v].toFixed(4)}</td><td>${teo[v].toFixed(4)}</td><td>${(oss[v] - teo[v]).toFixed(4)}</td>${showB ? `<td>${bin[v].toFixed(4)}</td>` : ""}</tr>`).join("") + "</tbody></table>";
+}
+
+// ---- eventi ------------------------------------------------------------------------
+["N", "K", "m", "n"].forEach(id => $(id).addEventListener("input", () => {
+  $(id + "_v").textContent = $(id).value; if (id === "N") limiti(); seme++; estrai(); render(); }));
+["show_pmf", "show_binom", "show_mean"].forEach(id => $(id).addEventListener("change", render));
+$("resample").onclick = () => { seme++; estrai(); render(); };
+
+limiti(); estrai(); render();
+</script>
+</body>
+</html>

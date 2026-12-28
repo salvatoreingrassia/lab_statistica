@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regressione lineare semplice</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 700; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 16px 0 8px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 25%; min-width: 250px; background: #fafafa; border: 1px solid #e3e3e3; border-radius: 4px; padding: 4px 16px 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 900px) { .layout { flex-direction: column; } .sidebar { width: 100%; flex: none; } }
+  .row { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; }
+  @media (max-width: 1200px) { .row { grid-template-columns: 1fr; } }
+  .fg { margin-bottom: 12px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label, .radio label { display: block; margin: 3px 0; cursor: pointer; }
+  .radio.inline label { display: inline-block; margin-right: 12px; }
+  select, input[type=number] { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  select:focus, input[type=number]:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .sub { margin-left: 22px; }
+  button.btn { padding: 5px 10px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; margin: 0 4px 6px 0; font-family: inherit; }
+  button.btn:hover { background: #e6e6e6; }
+  .eq { font-size: 1.5em; font-weight: 600; color: #08306b; margin: 4px 0 10px 0; }
+  .note { background: #f4f7fb; border-left: 4px solid #2166ac; padding: 10px 14px; margin: 10px 0; }
+  .help { color: #737373; font-size: 13px; }
+  .err { color: #999; padding: 8px 0; }
+  table { border-collapse: collapse; font-size: 14px; margin: 4px 0 10px; }
+  th, td { padding: 4px 8px; border-top: 1px solid #ddd; text-align: left; white-space: nowrap; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  .tabwrap { overflow-x: auto; }
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7; padding: 8px 12px;
+                 border-radius: 4px 4px 0 0; margin-bottom: -1px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border-color: #ddd; border-bottom-color: #fff; }
+  #plot_main { width: 100%; height: 540px; cursor: crosshair; }
+  #plot_diag { width: 100%; height: 330px; }
+</style>
+</head>
+<body>
+
+<h2>Regressione lineare semplice</h2>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+   <div class="help" style="font-size: 15px;"><b>Descrizione.</b> Analisi delle principali statistiche inerenti al modello di regressione al variare della distribuzione dei dati e della numerosità campionaria.<p></div>
+  <h4>Dati</h4>
+    <div class="fg"><label class="lab" for="dataset">Dataset</label>
+      <select id="dataset">
+        <option value="omo">Omoschedasticità (ipotesi rispettate)</option>
+        <option value="etero">Eteroschedasticità (varianza crescente con x)</option>
+        <option value="corr">Errori correlati (autocorrelazione AR(1))</option>
+        <option value="nonlin">Relazione non lineare</option>
+        <option value="leva">Punto di leva / influente</option>
+        <option value="vuoto">Nessun punto (parti da zero)</option>
+      </select></div>
+    <div id="box_gen">
+      <div class="fg"><label class="lab">Numero di punti <span class="val" id="n_v">40</span></label>
+        <input type="range" id="n" min="10" max="200" step="5" value="40"><div class="lim"><span>10</span><span>200</span></div></div>
+      <div class="fg"><label class="lab" for="seed">Seme</label><input type="number" id="seed" value="1" step="1"></div>
+      <button class="btn" id="nuovo">🎲 Nuovo campione</button>
+    </div>
+
+    <h4>Clic sul grafico</h4>
+    <div class="fg radio inline">
+      <label><input type="radio" name="clickmode" value="add" checked> Aggiungi un punto</label>
+      <label><input type="radio" name="clickmode" value="remove"> Togli il punto più vicino</label>
+    </div>
+    <button class="btn" id="undo">↶ Annulla</button>
+    <button class="btn" id="clear">⌫ Cancella tutto</button>
+    <button class="btn" id="assi">⤢ Adatta gli assi</button>
+
+    <h4>Cosa mostrare</h4>
+    <div class="fg chk">
+      <label><input type="checkbox" id="show_res"> Residui (segmenti verticali)</label>
+      <label><input type="checkbox" id="show_norm"> Curve normali attorno alla retta</label>
+      <div class="sub" id="box_norm"><label class="lab">Numero di curve <span class="val" id="n_norm_v">3</span></label>
+        <input type="range" id="n_norm" min="1" max="7" step="1" value="3"><div class="lim"><span>1</span><span>7</span></div></div>
+      <label><input type="checkbox" id="show_ci"> Banda di confidenza per la retta</label>
+      <label><input type="checkbox" id="show_pi"> Banda di predizione</label>
+      <label><input type="checkbox" id="show_x0"> Intervalli per un valore x₀</label>
+      <div class="sub" id="box_x0"><label class="lab" for="x0">x₀</label><input type="number" id="x0" value="5" step="0.5"></div>
+      <label><input type="checkbox" id="show_mean"> Baricentro (x̄, ȳ)</label>
+      <label><input type="checkbox" id="show_cook"> Evidenzia i punti influenti (distanza di Cook &gt; 4/n)</label>
+    </div>
+    <div class="fg"><label class="lab">Livello di confidenza <span class="val" id="level_v">0.95</span></label>
+      <input type="range" id="level" min="0.8" max="0.99" step="0.01" value="0.95"><div class="lim"><span>0.8</span><span>0.99</span></div></div>
+  </div>
+
+  <div class="main">
+    <div class="row">
+      <div id="plot_main"></div>
+      <div>
+        <div id="equazione"></div>
+        <h4>Statistiche del modello</h4>
+        <div class="tabwrap" id="tab_stat"></div>
+        <h4>Coefficienti</h4>
+        <div class="tabwrap" id="tab_coef"></div>
+        <div id="box_tab_x0"><h4>Stima per x₀</h4><div class="tabwrap" id="tab_x0"></div></div>
+      </div>
+    </div>
+    <div id="nota"></div>
+    <div class="row">
+      <div>
+        <h4>Grafici dei residui</h4>
+        <div class="tabs" id="tabs">
+          <button class="active" data-g="rf">Residui vs stimati</button>
+          <button data-g="sl">Scala-posizione</button>
+          <button data-g="ro">Residui vs ordine</button>
+          <button data-g="acf">Autocorrelazione</button>
+          <button data-g="qq">Q-Q plot</button>
+        </div>
+        <div id="plot_diag"></div>
+      </div>
+      <div>
+        <h4>Verifica delle ipotesi</h4>
+        <div class="tabwrap" id="tab_test"></div>
+        <div class="help">I test sono calcolati sui residui. Durbin-Watson e Ljung-Box usano l'ordine di raccolta dei dati:
+          i punti aggiunti con un clic vanno in fondo all'elenco.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Regressione lineare semplice  Y_i = b0 + b1 x_i + e_i,  e_i ~ N(0, s^2)
+//  Versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+const COL_PT = "#333333", COL_FIT = "#08306b", COL_CI = "#2166ac", COL_PI = "#d6604d", COL_NORM = "#1a7f37";
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+// ---- generatore con seme (mulberry32) e normali (Box–Muller) -----------------
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+let spare = null;
+function rnorm1() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - rng(), v = rng(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+
+// ---- funzioni di distribuzione ---------------------------------------------------
+function lgamma(z) {                                   // Lanczos (g = 7)
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+             12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+  z -= 1; let x = c[0]; for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function pgammaReg(a, x) {                             // P(a, x) regolarizzata inferiore
+  if (x <= 0) return 0;
+  const lf = a * Math.log(x) - x - lgamma(a);
+  if (x < a + 1) { let s = 1 / a, t = s; for (let n = 1; n < 1000; n++) { t *= x / (a + n); s += t; if (t < s * 1e-16) break; } return Math.exp(lf) * s; }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+  return 1 - Math.exp(lf) * h;
+}
+function betacf(a, b, x) {
+  let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d;
+  for (let m = 1; m <= 1000; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const dnorm = (x, m = 0, s = 1) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const pnorm = (x, m = 0, s = 1) => { const z = (x - m) / s, p = 0.5 * pgammaReg(0.5, z * z / 2); return z >= 0 ? 0.5 + p : 0.5 - p; };
+function qnorm(p, m = 0, s = 1) {                      // Acklam + un passo di Newton
+  if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239],
+        b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1],
+        c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+        d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  let q, r, x;
+  if (p < 0.02425) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else if (p > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else { q = p - 0.5; r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+  const e = pnorm(x) - p; x -= e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / (1 + x * e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / 2);
+  return m + s * x;
+}
+function dchisq(x, df) {
+  if (x < 0) return 0;
+  if (x === 0) return df < 2 ? Infinity : df === 2 ? 0.5 : 0;
+  return Math.exp((df / 2 - 1) * Math.log(x) - x / 2 - (df / 2) * Math.LN2 - lgamma(df / 2));
+}
+const pchisq = (x, df) => pgammaReg(df / 2, x / 2);
+function qchisq(p, df) {
+  if (p <= 0) return 0; let lo = 0, hi = Math.max(1, df);
+  while (pchisq(hi, df) < p) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pchisq(m, df) < p) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  return (lo + hi) / 2;
+}
+const dt = (x, df) => Math.exp(lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + x * x / df));
+const pt = (t, df) => { const p = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5); return t > 0 ? 1 - p : p; };
+function qt(p, df) {
+  if (p === 0.5) return 0;
+  const up = p > 0.5, pp = up ? p : 1 - p; let lo = 0, hi = 1;
+  while (pt(hi, df) < pp) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pt(m, df) < pp) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  const q = (lo + hi) / 2; return up ? q : -q;
+}
+
+
+// ---- formattazione (come fmt, fmt_p e fmt_d dell'app) -------------------------
+const fmt = (v, d = 3) => (v === null || v === undefined || !Number.isFinite(v) ? (v === Infinity ? "Inf" : "—") : v.toFixed(d));
+const fmtD = v => (v === null || Number.isNaN(v) ? "" : (v >= 0 ? "+" : "") + v.toFixed(3));
+const g6 = v => String(+v.toPrecision(6));
+// format.pval(p, digits = 3, eps = 1e-4): i valori di un vettore sono formattati insieme
+function fmtP(ps) {
+  const arr = Array.isArray(ps) ? ps : [ps];
+  const ok = arr.filter(p => Number.isFinite(p) && p >= 1e-4);
+  const dec = ok.length ? Math.max(...ok.map(p => { const s = String(Number(p.toPrecision(3))); return s.includes("e") ? 6 : s.includes(".") ? s.split(".")[1].length : 0; })) : 0;
+  const out = arr.map(p => (!Number.isFinite(p) ? "—" : p < 1e-4 ? "< 1e-04" : p.toFixed(dec)));
+  return Array.isArray(ps) ? out : out[0];
+}
+
+// ---- dataset artificiali: retta "vera" y = 2 + 1.5 x (tranne il caso non lineare) ----------
+function generaDati(tipo, n, seed) {
+  setSeed(seed); spare = null;
+  const runif = (k, a, b) => Array.from({ length: k }, () => a + (b - a) * rng());
+  let x = [], y = [];
+  if (tipo === "omo") { x = runif(n, 0, 10); y = x.map(v => 2 + 1.5 * v + 2 * rnorm1()); }
+  else if (tipo === "etero") { x = runif(n, 0, 10); y = x.map(v => 2 + 1.5 * v + (0.2 + 0.6 * v) * rnorm1()); }   // ds crescente con x
+  else if (tipo === "corr") {                       // dati raccolti in ordine; errori AR(1) con phi = 0.85
+    x = Array.from({ length: n }, (_, i) => 10 * i / (n - 1));
+    let e = 0; const burn = 38, err = [];
+    for (let i = 0; i < n + burn; i++) { e = 0.85 * e + 1.2 * rnorm1(); if (i >= burn) err.push(e); }
+    y = x.map((v, i) => 2 + 1.5 * v + err[i]);
+  }
+  else if (tipo === "nonlin") { x = runif(n, 0, 10); y = x.map(v => 1 + 0.3 * v * v + 1.5 * rnorm1()); }
+  else if (tipo === "leva") { x = runif(n - 1, 0, 6); y = x.map(v => 2 + 1.5 * v + 1.5 * rnorm1()); x.push(15); y.push(5); }  // un punto lontano in x
+  return { x, y };
+}
+function limsDa(d) {
+  if (d.x.length < 2) return { x: [0, 10], y: [0, 20] };
+  const rx = [Math.min(...d.x), Math.max(...d.x)], ry = [Math.min(...d.y), Math.max(...d.y)];
+  let px = (rx[1] - rx[0]) * 0.15, py = (ry[1] - ry[0]) * 0.20; if (px === 0) px = 1; if (py === 0) py = 1;
+  return { x: [rx[0] - px, rx[1] + px], y: [ry[0] - py, ry[1] + py] };
+}
+
+const NOTE = {
+  omo: "Le ipotesi del modello sono rispettate: i residui sono sparsi a caso attorno allo zero, con una dispersione costante. Le curve normali, tutte uguali, descrivono bene la nuvola di punti e circa il 95% dei punti cade nella banda di predizione al 95%. I test di solito non sono significativi.",
+  etero: "La variabilità degli errori cresce con x (forma \"a imbuto\"). Nel grafico dei residui si vede un ventaglio che si apre; il grafico scala-posizione cresce e il test di Breusch-Pagan è significativo. Il modello stima un'unica s: le curve normali sono troppo larghe a sinistra e troppo strette a destra, e la banda di predizione non ha la copertura dichiarata. Le stime dei coefficienti restano corrette in media, ma i loro errori standard non sono affidabili.",
+  corr: "I dati sono raccolti in ordine (come una serie storica) e gli errori sono autocorrelati: ogni errore assomiglia al precedente. Nel grafico dei residui rispetto all'ordine si vedono lunghe sequenze sopra o sotto lo zero; l'autocorrelazione al ritardo 1 è alta e la statistica di Durbin-Watson è molto minore di 2. Gli errori standard sono sottostimati, quindi intervalli di confidenza e test sono troppo ottimisti.",
+  nonlin: "La relazione vera è curva: la retta sbaglia in modo sistematico. I residui hanno una forma a U rispetto ai valori stimati, anche se l'R² può essere alto. Un R² elevato non dimostra che il modello lineare sia adeguato.",
+  leva: "Un punto ha un valore di x molto lontano dagli altri (alta leva) e non segue l'andamento degli altri dati: da solo attira la retta verso di sé. Attiva \"Evidenzia i punti influenti\" e prova a toglierlo cliccandoci sopra con la modalità \"Togli\": osserva quanto cambiano pendenza e R².",
+  vuoto: "Parti da un grafico vuoto e aggiungi i punti con un clic. Prova, ad esempio, a disporre i punti lungo una retta e poi aggiungine uno molto lontano."
+};
+
+// ---- modello lineare (come lm, summary.lm, predict, cooks.distance, rstandard) -----
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+function stima(d) {
+  const n = d.x.length; if (n < 3) return null;
+  const mx = mean(d.x), my = mean(d.y);
+  let sxx = 0, sxy = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const a = d.x[i] - mx, b = d.y[i] - my; sxx += a * a; sxy += a * b; syy += b * b; }
+  if (!(sxx > 0)) return null;
+  const b1 = sxy / sxx, b0 = my - b1 * mx, yh = d.x.map(v => b0 + b1 * v), e = d.y.map((v, i) => v - yh[i]);
+  const sse = e.reduce((s, v) => s + v * v, 0), df = n - 2, s2 = sse / df, s = Math.sqrt(s2);
+  const r2 = syy > 0 ? 1 - sse / syy : NaN;
+  const h = d.x.map(v => 1 / n + (v - mx) ** 2 / sxx);
+  const se0 = s * Math.sqrt(1 / n + mx * mx / sxx), se1 = s / Math.sqrt(sxx);
+  return { n, df, b0, b1, mx, my, sxx, s, s2, r2, adj: 1 - (1 - r2) * (n - 1) / df, yh, e, h, se0, se1,
+           r: syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN,
+           rstd: e.map((v, i) => v / (s * Math.sqrt(1 - h[i]))),
+           cook: e.map((v, i) => (v * v * h[i]) / (2 * s2 * (1 - h[i]) ** 2)) };
+}
+function predici(f, x0, level) {
+  const t = qt((1 + level) / 2, f.df), fit = f.b0 + f.b1 * x0, se = f.s * Math.sqrt(1 / f.n + (x0 - f.mx) ** 2 / f.sxx);
+  const sp = Math.sqrt(f.s2 + se * se);
+  return { fit, ciL: fit - t * se, ciU: fit + t * se, piL: fit - t * sp, piU: fit + t * sp };
+}
+const pval2t = (t, df) => 2 * pt(-Math.abs(t), df);
+const pchisqUp1 = s => 2 * (1 - pnorm(Math.sqrt(s)));        // P(chi2_1 > s)
+
+// lowess() di R (algoritmo di Cleveland, f = 2/3, iter = 3, delta = 0.01 · range(x))
+function lowess(xIn, yIn, f = 2 / 3, nsteps = 3) {
+  const o = xIn.map((_, i) => i).sort((a, b) => xIn[a] - xIn[b] || a - b);
+  const n = o.length, x = [0, ...o.map(i => xIn[i])], y = [0, ...o.map(i => yIn[i])];   // indici da 1
+  const delta = 0.01 * (x[n] - x[1]), ys = new Array(n + 1).fill(0), rw = new Array(n + 1).fill(1), res = new Array(n + 1).fill(0), w = new Array(n + 1).fill(0);
+  if (n < 2) return { x: x.slice(1), y: y.slice(1) };
+  const ns = Math.max(2, Math.min(n, Math.floor(f * n + 1e-7)));
+  function lowest(xs, nleft, nright, userw) {
+    const range = x[n] - x[1], h = Math.max(xs - x[nleft], x[nright] - xs), h9 = 0.999 * h, h1 = 0.001 * h;
+    let a = 0, j = nleft;
+    while (j <= n) {
+      w[j] = 0; const r = Math.abs(x[j] - xs);
+      if (r <= h9) { w[j] = r <= h1 ? 1 : (1 - (r / h) ** 3) ** 3; if (userw) w[j] *= rw[j]; a += w[j]; }
+      else if (x[j] > xs) break;
+      j++;
+    }
+    const nrt = j - 1;
+    if (a <= 0) return null;
+    for (j = nleft; j <= nrt; j++) w[j] /= a;
+    if (h > 0) {
+      a = 0; for (j = nleft; j <= nrt; j++) a += w[j] * x[j];
+      let b = xs - a, c = 0; for (j = nleft; j <= nrt; j++) c += w[j] * (x[j] - a) ** 2;
+      if (Math.sqrt(c) > 0.001 * range) { b /= c; for (j = nleft; j <= nrt; j++) w[j] *= b * (x[j] - a) + 1; }
+    }
+    let out = 0; for (j = nleft; j <= nrt; j++) out += w[j] * y[j];
+    return out;
+  }
+  for (let iter = 1; iter <= nsteps + 1; iter++) {
+    let nleft = 1, nright = ns, last = 0, i = 1;
+    for (;;) {
+      if (nright < n) { const d1 = x[i] - x[nleft], d2 = x[nright + 1] - x[i]; if (d1 > d2) { nleft++; nright++; continue; } }
+      const v = lowest(x[i], nleft, nright, iter > 1);
+      ys[i] = v === null ? y[i] : v;
+      if (last < i - 1) { const den = x[i] - x[last]; for (let j = last + 1; j < i; j++) { const al = (x[j] - x[last]) / den; ys[j] = al * ys[i] + (1 - al) * ys[last]; } }
+      last = i;
+      const cut = x[last] + delta;
+      for (i = last + 1; i <= n; i++) { if (x[i] > cut) break; if (x[i] === x[last]) { ys[i] = ys[last]; last = i; } }
+      i = Math.max(last + 1, i - 1);
+      if (last >= n) break;
+    }
+    for (let k = 1; k <= n; k++) res[k] = y[k] - ys[k];
+    let sc = 0; for (let k = 1; k <= n; k++) sc += Math.abs(res[k]); sc /= n;
+    if (iter > nsteps) break;
+    const ar = res.slice(1).map(Math.abs).sort((a, b) => a - b), m1 = Math.floor(n / 2);
+    const cmad = n % 2 === 0 ? 3 * (ar[m1 - 1] + ar[m1]) : 6 * ar[m1];
+    if (cmad < 1e-7 * sc) break;
+    const c9 = 0.999 * cmad, c1 = 0.001 * cmad;
+    for (let k = 1; k <= n; k++) { const r = Math.abs(res[k]); rw[k] = r <= c1 ? 1 : r > c9 ? 0 : (1 - (r / cmad) ** 2) ** 2; }
+  }
+  return { x: x.slice(1), y: ys.slice(1) };
+}
+
+// autocorrelazioni (come acf), con denominatore n
+function acf(e, L) {
+  const n = e.length, m = mean(e), c0 = e.reduce((s, v) => s + (v - m) ** 2, 0) / n, out = [];
+  for (let k = 0; k <= L; k++) { let s = 0; for (let i = 0; i + k < n; i++) s += (e[i] - m) * (e[i + k] - m); out.push(s / n / c0); }
+  return out;
+}
+
+// test di Shapiro-Wilk (algoritmo AS R94 di Royston, come shapiro.test)
+function shapiro(xIn) {
+  const x = [...xIn].sort((a, b) => a - b), n = x.length;
+  if (n < 3 || n > 5000) return null;
+  const range = x[n - 1] - x[0]; if (range < 1e-19) return null;
+  const poly = (c, z) => c.reduce((s, ci, i) => s + ci * z ** i, 0);
+  const nn2 = Math.floor(n / 2), a = new Array(nn2 + 1).fill(0);
+  if (n === 3) a[1] = Math.SQRT1_2;
+  else {
+    const an25 = n + 0.25; let summ2 = 0;
+    for (let i = 1; i <= nn2; i++) { a[i] = qnorm((i - 0.375) / an25); summ2 += a[i] ** 2; }
+    summ2 *= 2; const ssumm2 = Math.sqrt(summ2), rsn = 1 / Math.sqrt(n);
+    const c1 = [0, 0.221157, -0.147981, -2.07119, 4.434685, -2.706056], c2 = [0, 0.042981, -0.293762, -1.752461, 5.682633, -3.582633];
+    const a1 = poly(c1, rsn) - a[1] / ssumm2; let i1, fac;
+    if (n > 5) { i1 = 3; const a2 = -a[2] / ssumm2 + poly(c2, rsn);
+      fac = Math.sqrt((summ2 - 2 * a[1] ** 2 - 2 * a[2] ** 2) / (1 - 2 * a1 ** 2 - 2 * a2 ** 2)); a[2] = a2; }
+    else { i1 = 2; fac = Math.sqrt((summ2 - 2 * a[1] ** 2) / (1 - 2 * a1 ** 2)); }
+    a[1] = a1;
+    for (let i = i1; i <= nn2; i++) a[i] /= -fac;
+  }
+  // W = quadrato della correlazione tra i coefficienti (antisimmetrici) e i dati ordinati
+  const aa = new Array(n).fill(0); for (let i = 1; i <= nn2; i++) { aa[i - 1] = -a[i]; aa[n - i] = a[i]; }
+  const xs = x.map(v => v / range), ma = mean(aa), mxs = mean(xs);
+  let ssa = 0, ssx = 0, sax = 0; for (let i = 0; i < n; i++) { const p = aa[i] - ma, q = xs[i] - mxs; ssa += p * p; ssx += q * q; sax += p * q; }
+  const ss = Math.sqrt(ssa * ssx), w1 = (ss - sax) * (ss + sax) / (ssa * ssx), W = 1 - w1;
+  let pw;
+  if (n === 3) pw = Math.max(0, 1.90985931710274 * (Math.asin(Math.sqrt(W)) - 1.04719755119660));
+  else {
+    let y = Math.log(w1); const xx = Math.log(n); let m, s;
+    if (n <= 11) {
+      const gamma = poly([-2.273, 0.459], n);
+      if (y >= gamma) return { W, p: 1e-99 };
+      y = -Math.log(gamma - y);
+      m = poly([0.544, -0.39978, 0.025054, -6.714e-4], n); s = Math.exp(poly([1.3822, -0.77857, 0.062767, -0.0020322], n));
+    } else { m = poly([-1.5861, -0.31082, -0.083751, 0.0038915], xx); s = Math.exp(poly([-0.4803, -0.082676, 0.0030302], xx)); }
+    pw = 1 - pnorm(y, m, s);
+  }
+  return { W, p: pw };
+}
+
+// ---- stato --------------------------------------------------------------------------
+const rv = { d: { x: [], y: [] }, prev: null, xlim: [0, 10], ylim: [0, 20] };
+function carica() {
+  const d = generaDati($("dataset").value, Number($("n").value), Number($("seed").value));
+  rv.d = d; rv.prev = null; const l = limsDa(d); rv.xlim = l.x; rv.ylim = l.y;
+}
+const setD = nd => { rv.prev = rv.d; rv.d = nd; };
+let diagAttivo = "rf";
+
+// ---- grafico principale ---------------------------------------------------------------
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 13, color: "#222" };
+const pad4 = r => { const d = (r[1] - r[0]) * 0.04; return [r[0] - d, r[1] + d]; };
+const asse = (r, t) => ({ range: r, title: { text: t }, showgrid: true, gridcolor: "#ebebeb", zeroline: false, showline: true, linecolor: "#333", ticks: "outside", fixedrange: true });
+const lin = (x, y, stile, name) => ({ type: "scatter", mode: "lines", x, y, line: stile, name, showlegend: !!name, hoverinfo: "skip" });
+
+function renderMain(f) {
+  const d = rv.d, lev = Number($("level").value), tr = [], shapes = [], ann = [];
+  const xr = pad4(rv.xlim), yr = pad4(rv.ylim);
+  if (d.x.length === 0) ann.push({ x: (rv.xlim[0] + rv.xlim[1]) / 2, y: (rv.ylim[0] + rv.ylim[1]) / 2, text: "Clicca per aggiungere punti", showarrow: false, font: { size: 18, color: "#888" } });
+  else {
+    if (f) {
+      const xs = Array.from({ length: 200 }, (_, i) => rv.xlim[0] + (rv.xlim[1] - rv.xlim[0]) * i / 199), pr = xs.map(v => predici(f, v, lev));
+      const banda = (L, U, col, alpha, dash, nome) => {
+        tr.push({ type: "scatter", mode: "lines", x: [...xs, ...[...xs].reverse()], y: [...pr.map(L), ...pr.map(U).reverse()], fill: "toself",
+                  fillcolor: rgba(col, alpha), line: { width: 0 }, showlegend: false, hoverinfo: "skip" });
+        tr.push(lin(xs, pr.map(L), { color: col, width: 1.5, dash }, nome), lin(xs, pr.map(U), { color: col, width: 1.5, dash }, null));
+      };
+      if ($("show_pi").checked) banda(p => p.piL, p => p.piU, COL_PI, 0.10, "dash", `Banda di predizione ${g6(100 * lev)}%`);
+      if ($("show_ci").checked) banda(p => p.ciL, p => p.ciU, COL_CI, 0.20, "solid", `Banda di confidenza ${g6(100 * lev)}%`);
+      if ($("show_res").checked) {
+        const sx = [], sy = []; d.x.forEach((v, i) => { sx.push(v, v, null); sy.push(d.y[i], f.yh[i], null); });
+        tr.push(lin(sx, sy, { color: "#8c8c8c", width: 1 }, null));
+      }
+      // curve normali N(b0 + b1 x0, s^2) disegnate "di lato" alla retta
+      if ($("show_norm").checked && f.s > 0) {
+        const k = Number($("n_norm").value), W = rv.xlim[1] - rv.xlim[0], w = Math.min(0.8 * W / (k + 1), 0.15 * W);
+        for (let j = 1; j <= k; j++) {
+          const xx = rv.xlim[0] + W * j / (k + 1), m = f.b0 + f.b1 * xx;
+          const yy = Array.from({ length: 120 }, (_, i) => m - 3.5 * f.s + 7 * f.s * i / 119), dx = yy.map(v => w * Math.exp(-0.5 * ((v - m) / f.s) ** 2));
+          tr.push({ type: "scatter", mode: "lines", x: [xx, ...dx.map(v => xx + v), xx], y: [yy[0], ...yy, yy[119]], fill: "toself",
+                    fillcolor: rgba(COL_NORM, 0.18), line: { color: COL_NORM, width: 1 }, showlegend: false, hoverinfo: "skip" });
+          tr.push(lin([xx, xx], [m - 3.5 * f.s, m + 3.5 * f.s], { color: COL_NORM, width: 1, dash: "dot" }, null));
+          [-2, 2].forEach(z => tr.push(lin([xx, xx + w * Math.exp(-2)], [m + z * f.s, m + z * f.s], { color: COL_NORM, width: 1.5 }, null)));   // tacche a ±2s
+        }
+        tr.push(lin([null], [null], { color: COL_NORM, width: 1.5 }, `N(β̂₀ + β̂₁x, s²), s = ${f.s.toFixed(2)}`));
+      }
+      tr.push(lin(xr, xr.map(v => f.b0 + f.b1 * v), { color: COL_FIT, width: 3 }, "Retta stimata"));
+      const x0 = Number($("x0").value);
+      if ($("show_x0").checked && $("x0").value.trim() !== "" && Number.isFinite(x0)) {
+        const p0 = predici(f, x0, lev);
+        shapes.push({ type: "line", xref: "x", yref: "paper", x0, x1: x0, y0: 0, y1: 1, line: { dash: "dot", color: "#8c8c8c", width: 1 } });
+        tr.push(lin([x0, x0], [p0.piL, p0.piU], { color: COL_PI, width: 3 }, null), lin([x0, x0], [p0.ciL, p0.ciU], { color: COL_CI, width: 7 }, null));
+        tr.push({ type: "scatter", mode: "markers", x: [x0], y: [p0.fit], marker: { color: "white", size: 11, line: { color: COL_FIT, width: 2 } }, showlegend: false,
+                  hovertemplate: `ŷ₀ = ${p0.fit.toFixed(3)}<extra></extra>` });
+      }
+      if ($("show_mean").checked)
+        tr.push({ type: "scatter", mode: "markers", x: [f.mx], y: [f.my], marker: { symbol: "cross-thin-open", size: 20, line: { color: COL_FIT, width: 3 } }, showlegend: false,
+                  hovertemplate: "(x̄, ȳ) = (%{x:.3f}, %{y:.3f})<extra></extra>" });
+    }
+    let pcol = d.x.map(() => COL_PT);
+    if (f && $("show_cook").checked) {
+      pcol = f.cook.map(c => (!Number.isFinite(c) || c > 4 / d.x.length ? COL_PI : COL_PT));
+      tr.push({ type: "scatter", mode: "markers", x: [null], y: [null], marker: { color: COL_PI, size: 9 }, name: "Punto influente" });
+    }
+    tr.push({ type: "scatter", mode: "markers", x: d.x, y: d.y, marker: { color: pcol.map(c => rgba(c, 0.8)), size: 9 }, showlegend: false,
+              customdata: d.x.map((_, i) => i + 1), hovertemplate: "oss. %{customdata}: (%{x:.3f}, %{y:.3f})<extra></extra>" });
+  }
+  Plotly.react("plot_main", tr, { font, xaxis: asse(xr, "x"), yaxis: asse(yr, "y"), shapes, annotations: ann, dragmode: false,
+    showlegend: true, legend: { x: 0.01, y: 0.99, bgcolor: "rgba(0,0,0,0)", font: { size: 12 } }, hovermode: "closest",
+    plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 55, r: 15, t: 15, b: 50 } }, cfg);
+}
+
+// ---- tabelle ---------------------------------------------------------------------------
+const tabella = (intest, righe) => `<table><thead><tr>${intest.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+  righe.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+const NO_FIT = `<div class="err">Servono almeno 3 punti, con valori di x non tutti uguali.</div>`;
+
+function renderTabelle(f) {
+  const lev = Number($("level").value), d = rv.d;
+  $("equazione").innerHTML = `<p class="eq">${f ? `ŷ = ${f.b0.toFixed(3)} ${f.b1 >= 0 ? "+" : "−"} ${Math.abs(f.b1).toFixed(3)} x` : "ŷ = —"}</p>`;
+  if (!f) { ["tab_stat", "tab_coef", "tab_x0", "tab_test"].forEach(id => { $(id).innerHTML = NO_FIT; }); return; }
+
+  const F = f.b1 ** 2 * f.sxx / f.s2, pF = 2 * pt(-Math.sqrt(F), f.df);
+  const fp = rv.prev ? stima(rv.prev) : null;
+  const dl = fp ? [f.b0 - fp.b0, f.b1 - fp.b1, f.r2 - fp.r2, f.s - fp.s] : [NaN, NaN, NaN, NaN];
+  const dn = rv.prev ? ((d.x.length - rv.prev.x.length >= 0 ? "+" : "") + (d.x.length - rv.prev.x.length)) : "";
+  $("tab_stat").innerHTML = tabella(["Statistica", "Valore", "Variazione"], [
+    ["n", d.x.length, dn], ["Intercetta β̂₀", fmt(f.b0), fmtD(dl[0])], ["Pendenza β̂₁", fmt(f.b1), fmtD(dl[1])],
+    ["R²", fmt(f.r2), fmtD(dl[2])], ["R² corretto", fmt(f.adj), ""], ["Errore std. dei residui s", fmt(f.s), fmtD(dl[3])],
+    ["Correlazione r", fmt(f.r), ""], ["F (1, n−2)", fmt(F, 2), ""], ["p-value del test F", fmtP(pF), ""]]);
+
+  const tq = qt((1 + lev) / 2, f.df), t0 = f.b0 / f.se0, t1 = f.b1 / f.se1, pv = fmtP([pval2t(t0, f.df), pval2t(t1, f.df)]);
+  $("tab_coef").innerHTML = tabella(["", "Stima", "Errore std.", "t", "p-value", `IC ${g6(100 * lev)}%`], [
+    ["β₀ (intercetta)", fmt(f.b0), fmt(f.se0), fmt(t0, 2), pv[0], `[${fmt(f.b0 - tq * f.se0)}, ${fmt(f.b0 + tq * f.se0)}]`],
+    ["β₁ (pendenza)", fmt(f.b1), fmt(f.se1), fmt(t1, 2), pv[1], `[${fmt(f.b1 - tq * f.se1)}, ${fmt(f.b1 + tq * f.se1)}]`]]);
+
+  const x0s = $("x0").value.trim(), x0 = Number(x0s);
+  if (x0s === "" || !Number.isFinite(x0)) $("tab_x0").innerHTML = `<div class="err">Inserisci un valore per x₀</div>`;
+  else {
+    const p0 = predici(f, x0, lev);
+    $("tab_x0").innerHTML = tabella(["Quantità", "Valore", "Ampiezza"], [
+      ["Valore stimato ŷ₀", fmt(p0.fit), ""],
+      [`IC ${g6(100 * lev)}% per la media E(Y | x₀)`, `[${fmt(p0.ciL)}, ${fmt(p0.ciU)}]`, fmt(p0.ciU - p0.ciL)],
+      [`Intervallo di predizione ${g6(100 * lev)}% per Y`, `[${fmt(p0.piL)}, ${fmt(p0.piU)}]`, fmt(p0.piU - p0.piL)]]);
+  }
+
+  // test sulle ipotesi
+  const e = f.e, n = e.length, sw = shapiro(e);
+  const e2 = e.map(v => v * v), f2 = stima({ x: d.x, y: e2 }), r2bp = f2 ? f2.r2 : NaN;      // Breusch-Pagan (Koenker)
+  const bp = Number.isFinite(r2bp) ? [n * r2bp, pchisqUp1(n * r2bp)] : [NaN, NaN];
+  let num = 0, den = 0; for (let i = 0; i < n; i++) { den += e[i] * e[i]; if (i) num += (e[i] - e[i - 1]) ** 2; }
+  const dw = num / den, r1 = acf(e, 1)[1], Q = n * (n + 2) * r1 * r1 / (n - 1);
+  $("tab_test").innerHTML = tabella(["Ipotesi", "Test", "Statistica", "p-value"], [
+    ["Normalità", "Shapiro-Wilk", sw ? "W = " + fmt(sw.W) : "—", sw ? fmtP(sw.p) : "—"],
+    ["Omoschedasticità", "Breusch-Pagan", "LM = " + fmt(bp[0], 2), fmtP(bp[1])],
+    ["Indipendenza", "Durbin-Watson", "DW = " + fmt(dw, 2), `(ρ̂₁ ≈ ${fmt(1 - dw / 2, 2)})`],
+    ["Indipendenza", "Ljung-Box (ritardo 1)", Number.isFinite(Q) ? "Q = " + fmt(Q, 2) : "—", Number.isFinite(Q) ? fmtP(pchisqUp1(Q)) : "—"]]);
+}
+
+// ---- grafici dei residui ------------------------------------------------------------------
+function renderDiag(f) {
+  const el = $("plot_diag");
+  if (!f) { Plotly.purge(el); el.innerHTML = NO_FIT; return; }
+  if (el.querySelector(".err")) el.innerHTML = "";
+  const tr = [], shapes = [], base = { font, plot_bgcolor: "white", paper_bgcolor: "white", showlegend: false, hovermode: "closest",
+                                       margin: { l: 60, r: 15, t: 40, b: 50 } };
+  const ax = t => ({ title: { text: t }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" });
+  const hl = (y, dash, color) => shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: y, y1: y, line: { dash, color, width: 1 } });
+  const punti = (x, y, extra = {}) => ({ type: "scatter", mode: "markers", x, y, marker: { color: rgba(COL_PT, 0.7), size: 7 }, hovertemplate: "(%{x:.3f}, %{y:.3f})<extra></extra>", ...extra });
+  let titolo, xl, yl;
+  if (diagAttivo === "rf") {
+    titolo = "Residui vs valori stimati"; xl = "Valori stimati ŷ"; yl = "Residui";
+    tr.push(punti(f.yh, f.e)); hl(0, "dash", "#000"); hl(-2 * f.s, "dot", "#7f7f7f"); hl(2 * f.s, "dot", "#7f7f7f");
+    if (f.e.length >= 5) { const l = lowess(f.yh, f.e); tr.push(lin(l.x, l.y, { color: COL_PI, width: 2 }, null)); }
+  } else if (diagAttivo === "sl") {
+    titolo = "Scala-posizione"; xl = "Valori stimati ŷ"; yl = "√|residui standardizzati|";
+    const ok = f.rstd.map(Number.isFinite), xs = f.yh.filter((_, i) => ok[i]), ys = f.rstd.filter((_, i) => ok[i]).map(v => Math.sqrt(Math.abs(v)));
+    tr.push(punti(xs, ys));
+    if (xs.length >= 5) { const l = lowess(xs, ys); tr.push(lin(l.x, l.y, { color: COL_PI, width: 2 }, null)); }
+  } else if (diagAttivo === "ro") {
+    titolo = "Residui vs ordine di raccolta"; xl = "Ordine di raccolta (osservazione i)"; yl = "Residui";
+    tr.push(punti(f.e.map((_, i) => i + 1), f.e, { mode: "lines+markers", line: { color: rgba(COL_PT, 0.7), width: 1 }, marker: { color: rgba(COL_PT, 0.7), size: 6 } }));
+    hl(0, "dash", "#000");
+  } else if (diagAttivo === "acf") {
+    titolo = "Autocorrelazione dei residui"; xl = "Ritardo"; yl = "Autocorrelazione";
+    const L = Math.min(20, f.e.length - 1), a = acf(f.e, L), sx = [], sy = [];
+    a.forEach((v, k) => { sx.push(k, k, null); sy.push(0, v, null); });
+    tr.push(lin(sx, sy, { color: "#000", width: 2 }, null));
+    tr.push({ type: "scatter", mode: "markers", x: a.map((_, k) => k), y: a, marker: { opacity: 0, size: 10 }, hovertemplate: "ritardo %{x}: %{y:.3f}<extra></extra>" });
+    const ci = 1.959963984540054 / Math.sqrt(f.e.length);
+    hl(0, "solid", "#000"); hl(ci, "dash", "blue"); hl(-ci, "dash", "blue");
+  } else {
+    titolo = "Q-Q plot dei residui standardizzati"; xl = "Quantili teorici N(0,1)"; yl = "Residui standardizzati";
+    const rs = f.rstd.filter(Number.isFinite);
+    if (rs.length < 3) { Plotly.purge(el); el.innerHTML = `<div class="err">Servono più punti.</div>`; return; }
+    const o = rs.map((_, i) => i).sort((i, j) => rs[i] - rs[j]), m = rs.length, aa = m <= 10 ? 3 / 8 : 0.5;
+    const th = new Array(m); o.forEach((idx, r) => { th[idx] = qnorm((r + 1 - aa) / (m + 1 - 2 * aa)); });
+    tr.push(punti(th, rs));
+    // qqline: retta per i quartili
+    const s = [...rs].sort((a, b) => a - b), q = p => { const h = (m - 1) * p, lo = Math.floor(h); return s[lo] + (h - lo) * (s[Math.ceil(h)] - s[lo]); };
+    const x1 = qnorm(0.25), x2 = qnorm(0.75), sl = (q(0.75) - q(0.25)) / (x2 - x1), ic = q(0.25) - sl * x1;
+    const lo = Math.min(...th) - 1, hi = Math.max(...th) + 1;
+    tr.push(lin([lo, hi], [ic + sl * lo, ic + sl * hi], { color: COL_PI, width: 2 }, null));
+    const pr = r => { const d = (r[1] - r[0]) * 0.04; return [r[0] - d, r[1] + d]; };
+    Plotly.react(el, tr, { ...base, title: { text: titolo, font: { size: 14 } }, xaxis: { ...ax(xl), range: pr([Math.min(...th), Math.max(...th)]) },
+                           yaxis: { ...ax(yl), range: pr([s[0], s[m - 1]]) } }, cfg);
+    return;
+  }
+  Plotly.react(el, tr, { ...base, title: { text: titolo, font: { size: 14 } }, xaxis: ax(xl), yaxis: ax(yl), shapes }, cfg);
+}
+
+function render() {
+  $("box_gen").style.display = $("dataset").value === "vuoto" ? "none" : "";
+  $("box_norm").style.display = $("show_norm").checked ? "" : "none";
+  $("box_x0").style.display = $("show_x0").checked ? "" : "none";
+  $("box_tab_x0").style.display = $("show_x0").checked ? "" : "none";
+  $("nota").innerHTML = `<div class="note">${NOTE[$("dataset").value]}</div>`;
+  const f = stima(rv.d);
+  renderMain(f); renderTabelle(f); renderDiag(f);
+}
+
+// ---- eventi ---------------------------------------------------------------------------------
+["n", "n_norm", "level"].forEach(id => $(id).addEventListener("input", () => { $(id + "_v").textContent = $(id).value; }));
+["dataset", "n", "seed"].forEach(id => $(id).addEventListener("input", () => { carica(); render(); }));
+$("nuovo").onclick = () => { $("seed").value = Number($("seed").value) + 1; carica(); render(); };
+["show_res", "show_norm", "n_norm", "show_ci", "show_pi", "show_x0", "x0", "show_mean", "show_cook", "level"].forEach(id => $(id).addEventListener("input", render));
+
+// clic in un punto qualsiasi del grafico → coordinate nei dati
+$("plot_main").addEventListener("click", ev => {
+  const gd = $("plot_main"), fl = gd._fullLayout; if (!fl) return;
+  const box = gd.getBoundingClientRect(), xa = fl.xaxis, ya = fl.yaxis;
+  const px = ev.clientX - box.left - xa._offset, py = ev.clientY - box.top - ya._offset;
+  if (px < 0 || py < 0 || px > xa._length || py > ya._length) return;
+  const cx = xa.p2l(px), cy = ya.p2l(py), d = rv.d;
+  if (document.querySelector("input[name=clickmode]:checked").value === "add") setD({ x: [...d.x, cx], y: [...d.y, cy] });
+  else if (d.x.length > 0) {      // distanza misurata sulla scala del grafico
+    const W = rv.xlim[1] - rv.xlim[0], H = rv.ylim[1] - rv.ylim[0];
+    let best = 0, bd = Infinity; d.x.forEach((v, i) => { const q = ((v - cx) / W) ** 2 + ((d.y[i] - cy) / H) ** 2; if (q < bd) { bd = q; best = i; } });
+    setD({ x: d.x.filter((_, i) => i !== best), y: d.y.filter((_, i) => i !== best) });
+  }
+  render();
+});
+$("undo").onclick = () => { if (rv.prev) { rv.d = rv.prev; rv.prev = null; render(); } };
+$("clear").onclick = () => { setD({ x: [], y: [] }); render(); };
+$("assi").onclick = () => { const l = limsDa(rv.d); rv.xlim = l.x; rv.ylim = l.y; render(); };
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  diagAttivo = b.dataset.g; renderDiag(stima(rv.d));
+}));
+
+carica(); render();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>App di simulazione statistica</title>
+  <title>Laboratorio di statistica</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -80,7 +80,7 @@
 
   <header>
     <div class="wrap">
-      <h1>Applicazioni interattive per il corso di Statistica</h1>
+      <h1>Laboratorio di Statistica</h1>
       <p><b>Salvatore Ingrassia </b>(salvatore.ingrassia@unict.it)</p>
     </div>
   </header>
@@ -99,9 +99,10 @@
 
    
     <!-- ===== SEZIONE 1 ===== -->
-    <section id="rappgrafiche">
-      <h2>Rappresentazioni grafiche</h2>
-      <div class="grid">
+  <section id="rappgrafiche">
+  <h2>Rappresentazioni grafiche</h2>
+    
+  <div class="grid">
 
       <div class="card">
           <h3>Variabili categoriali</h3>
@@ -109,99 +110,153 @@
           <a class="btn" href="variabili_categoriali.html" target="_blank">Apri l'app</a>
       </div>
 
- 
-      <div class="card">
+       <div class="card">
           <h3>Istogrammi</h3>
           <p>Analisi dell'istogramma al variare del numero di classi.</p>
           <a class="btn" href="istogrammi.html" target="_blank">Apri l'app</a>
       </div>
 
+  </div>
+  </section>
 
-      </div>
-    </section>
-
-  <!-- ===== SEZIONE 1 ===== -->
-    <section id="descrittiva">
-      <h2>Statistica descrittiva</h2>
-      <div class="grid">
-
- 
-        <div class="card">
-          <h3>Media, mediana e moda</h3>
-          <p>Come cambiano gli indici di posizione modificando i valori della distribuzione.</p>
-          <a class="btn" href="media-mediana-moda/" target="_blank">Apri l'app</a>
-        </div>
+<!-- ===== SEZIONE 1 ===== -->
+  <section id="descrittiva">
+  <h2>Statistica descrittiva</h2>
+    
+  <div class="grid">
 
       <div class="card">
-          <h3>Concentrazione</h3>
-          <p>Rapporto di concentrazione di Gini e curva di concentrazione.</p>
-          <a class="btn" href="concentrazione.html" target="_blank">Apri l'app</a>
-        </div>
-
-        <div class="card">
-          <h3>Correlazione</h3>
-          <p>Diagrammi di dispersione e coefficiente di correlazione.</p>
-          <a class="btn" href="correlazione.html" target="_blank">Apri l'app</a>
-        </div>
-
+      <h3>Valori medi</h3>
+        <p>Confronto fra medie: aritmetica, geometria, armonica, quadratica e potenziata di ordine <em>r</em> (al variare di <em>r</em>).</p>
+        <a class="btn" href="confronto_medie.html" target="_blank">Apri l'app</a>
       </div>
-    </section>
 
-   <!-- ===== SEZIONE PROBABILITA  ===== -->
-    <section id="probabilita">
-      <h2>Probabilità</h2>
-      <div class="grid">
+      <div class="card">
+      <h3>Media, mediana e moda</h3>
+        <p>Analisi degli indici di posizione al variare dei valori della distribuzione.</p>
+        <a class="btn" href="media-mediana-moda.html" target="_blank">Apri l'app</a>
+      </div>
 
-        <div class="card">
-          <h3>Valore atteso di variabile aleatorie</h3>
-          <p>Simulazione di una lotteria “Gratta e Vinci”</p>
+      <div class="card">
+      <h3>Concentrazione</h3>
+        <p>Rapporto di concentrazione di Gini e curva di concentrazione.</p>
+        <a class="btn" href="concentrazione.html" target="_blank">Apri l'app</a>
+      </div>
+
+      <div class="card">
+      <h3>Correlazione</h3>
+        <p>Analisi della correlazione al variare della distribuzione dei dati.</p>
+        <a class="btn" href="correlazione.html" target="_blank">Apri l'app</a>
+      </div>
+
+  </div>
+  </section>
+
+<!-- ===== SEZIONE PROBABILITA  ===== -->
+  <section id="probabilita">
+  <h2>Probabilità</h2>
+      
+  <div class="grid" style="margin-bottom: 25px;">
+           
+        <div class="card" >
+        <h3>Teorema di Bayes</h3>
+          <p>Simulazione del problema di Monty Hall (problema delle tre porte)</p>
+          <a class="btn" href="monty_hall.html" target="_blank">Apri l'app</a>
+        </div>
+
+
+        <div class="card" >
+          <h3>Valore atteso di variabile aleatoria</h3>
+          <p>Simulazione di una lotteria istantanea “Gratta e Vinci”</p>
           <a class="btn" href="gratta_e_vinci.html" target="_blank">Apri l'app</a>
         </div>
 
-        <div class="card">
-          <h3>Teorema del Limite Centrale</h3>
-          <p>Analisi per popolazioni Binomiale e Uniforme</p>
-          <a class="btn" href="tlc.html" target="_blank">Apri l'app</a>
-        </div>
+  </div>
 
-      </div>
-    </section>
-
-
-    <!-- ===== SEZIONE 2 ===== -->
-    <section id="intervalli">
-      <h2>Inferenza Statistica</h2>
-      <div class="grid">
-
-    <div class="card">
-          <h3>Campionamento da popolazione normale</h3>
-          <p>Distribuzione della media campionaria (normale e <em>t</em>-Student) e  varianza campionaria (&chi;^2).</p>
-          <a class="btn" href="campionamento_normale.html" target="_blank">Apri l'app</a>
-        </div>
-
+  <div class="grid">
 
         <div class="card">
-          <h3>Intervalli di confidenza</h3>
-          <p>Simulazione di intervalli per media,  varianza e proporzione, al variare di n.</p>
-          <a class="btn" href="intervalli_confidenza.html" target="_blank">Apri l'app</a>
+        <h3>Distribuzione uniforme</h3>
+          <p>Confronto fra distribuzione empirica e distribuzione teorica per campioni da distribuzione uniforme</p>
+          <a class="btn" href="simulazione_uniforme.html" target="_blank">Apri l'app</a>
         </div>
+
+        <div class="card">
+        <h3>Distribuzione binomiale</h3>
+          <p>Confronto fra distribuzione empirica e distribuzione teorica per campioni da distribuzione binomiale</p>
+          <a class="btn" href="simulazione_binomiale.html" target="_blank">Apri l'app</a>
+      </div>   
 
       <div class="card">
-          <h3>Test d'ipotesi</h3>
-          <p>Test z e t sulla media, test per grandi campioni (TLC), test sulla varianza e sulla proporzione, al variare di n.</p>
-          <a class="btn" href="hypothesis_test/" target="_blank">Apri l'app</a>
-        </div>
-
+      <h3>Distribuzione ipergeometrica</h3>
+          <p>Confronto fra distribuzione empirica e distribuzione teorica per campioni da distribuzione ipergeometrica</p>
+          <a class="btn" href="simulazione_ipergeometrica.html" target="_blank">Apri l'app</a>
       </div>
-    </section>
 
-    <!-- ===== SEZIONE 3 ===== -->
-    <section id="test">
-      <h2>Modelli di regressione</h2>
-      <div class="grid">
+      <div class="card">
+      <h3>Distribuzione di Poisson</h3>
+          <p>Confronto fra distribuzione empirica e distribuzione teorica per campioni da distribuzione di Poisson</p>
+          <a class="btn" href="simulazione_poisson.html" target="_blank">Apri l'app</a>
+      </div>
+
+      <div class="card">
+      <h3>Distribuzione normale</h3>
+          <p>Confronto fra distribuzione empirica e distribuzione teorica per campioni da distribuzione normale</p>
+          <a class="btn" href="simulazione_normale.html" target="_blank">Apri l'app</a>
+      </div>
+
+      <div class="card">
+      <h3>Teorema del Limite Centrale</h3>
+        <p>Analisi per popolazioni Binomiale e Uniforme</p>
+        <a class="btn" href="tlc.html" target="_blank">Apri l'app</a>
+      </div>
+
+  </div>
+
+  </section>
+
+
+<!-- ===== SEZIONE 2 ===== -->
+  <section id="intervalli">
+  <h2>Inferenza Statistica</h2>
+      
+  <div class="grid">
+
+      <div class="card">
+      <h3>Campionamento da popolazione normale</h3>
+          <p>Distribuzione della media campionaria (normale e <em>t</em>-Student) e  varianza campionaria (&chi;^2).</p>
+          <a class="btn" href="campionamento_normale.html" target="_blank">Apri l'app</a>
+      </div>
+
+
+      <div class="card">
+      <h3>Intervalli di confidenza</h3>
+          <p>Simulazione di intervalli per media,  varianza e proporzione, al variare di n.</p>
+          <a class="btn" href="intervalli_confidenza.html" target="_blank">Apri l'app</a>
+      </div>
+
+      <div class="card">
+      <h3>Test d'ipotesi</h3>
+          <p>Test z e t sulla media, test per grandi campioni (TLC), test sulla varianza e sulla proporzione, al variare di n.</p>
+          <a class="btn" href="test_ipotesi.html" target="_blank">Apri l'app</a>
+      </div>
+
+  </div>
+  </section>
+
+<!-- ===== SEZIONE 3 ===== -->
+  <section id="test">
+  <h2>Modelli di regressione</h2>
+  <div class="grid">
 
   
+      <div class="card">
+      <h3>Modelli di regressione lineare semplice</h3>
+          <p>Analisi del del modello di regressione e delle principali statistiche.</p>
+          <a class="btn" href="regressione_lineare.html" target="_blank">Apri l'app</a>
       </div>
+
+  </div>
     </section>
 
   </main>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il problema di Monty Hall</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15px; color: #333; margin: 0; line-height: 1.45; }
+  nav { background: #f8f8f8; border-bottom: 1px solid #e7e7e7; display: flex; flex-wrap: wrap; padding: 0 15px; }
+  nav .brand { font-size: 18px; color: #777; padding: 15px 15px 15px 0; margin-right: 10px; }
+  nav button { background: none; border: none; color: #777; padding: 15px 14px; font-size: 15px; cursor: pointer; font-family: inherit; }
+  nav button:hover { color: #333; }
+  nav button.active { background: #e7e7e7; color: #555; }
+  .page { display: none; padding: 20px 15px 40px; gap: 20px; align-items: flex-start; }
+  .page.active { display: flex; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 900px) { .page.active { flex-direction: column; } .sidebar { max-width: none; width: 100%; } }
+  .col7 { max-width: 760px; }
+  h3 { font-size: 24px; font-weight: 500; margin: 0 0 12px; }
+  h4 { font-size: 18px; font-weight: 500; margin: 14px 0 8px; }
+  p { margin: 0 0 10px; }
+  .note { background: #f4f7fb; border-left: 4px solid #2166ac; padding: 10px 14px; margin: 10px 0; }
+  .vinto { color: #1a7f37; font-weight: 600; font-size: 1.3em; }
+  .perso { color: #b42318; font-weight: 600; font-size: 1.3em; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  button.btn { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-family: inherit; }
+  button.btn:hover { filter: brightness(0.93); }
+  button.primary { background: #337ab7; color: #fff; border-color: #2e6da4; }
+  button.sm { padding: 4px 9px; font-size: 12px; }
+  .btn-porta { margin: 4px; min-width: 90px; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; margin: 6px 0 12px; }
+  th, td { padding: 5px 10px; border-top: 1px solid #ddd; text-align: left; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  .tabwrap { overflow-x: auto; }
+  /* porte */
+  .porte { display: flex; justify-content: space-around; gap: 4%; height: 360px; padding: 8px 4% 16px; }
+  .porta { flex: 1; display: flex; flex-direction: column; align-items: center; max-width: 220px; }
+  .porta .nome { font-weight: 700; font-size: 20px; margin-bottom: 6px; }
+  .porta .anta { flex: 1; width: 100%; border-radius: 3px; display: flex; align-items: center; justify-content: center;
+                 position: relative; font-weight: 700; box-sizing: border-box; }
+  .anta.chiusa { background: #8c6d46; color: #fff; font-size: 56px; }
+  .anta.capra { background: #e8e2d0; color: #333; font-size: 28px; }
+  .anta.auto { background: #f6d55c; color: #333; font-size: 28px; }
+  .anta .pomello { position: absolute; right: 14%; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #d9c27a; }
+  .plot { width: 100%; }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <span class="brand">Il problema di Monty Hall</span>
+  <button class="active" data-p="p1">1 · Gioca</button>
+  <button data-p="p2">2 · Simulazione</button>
+  <button data-p="p3">3 · Perché?</button>
+</nav>
+
+<!-- ======================= 1. Gioca ======================= -->
+<div class="page active" id="p1">
+  <div class="sidebar">
+    <div class="note">Dietro una delle tre porte c'è un'automobile, dietro le altre due una capra. Scegli una porta:
+      il conduttore, che sa dove si trova l'automobile, aprirà un'altra porta con dietro una capra. Poi potrai decidere
+      se restare sulla tua scelta o cambiare porta.</div>
+    <div id="istruzioni"></div>
+    <div id="pulsanti"></div>
+    <hr>
+    <h4>I tuoi risultati</h4>
+    <div id="tab_gioco"></div>
+    <button class="btn sm" id="azzera">Azzera i risultati</button>
+  </div>
+  <div class="main">
+    <div class="porte" id="porte"></div>
+    <div id="esito"></div>
+    <div id="grafico_gioco" class="plot" style="height:260px"></div>
+  </div>
+</div>
+
+<!-- ======================= 2. Simulazione ======================= -->
+<div class="page" id="p2">
+  <div class="sidebar">
+    <div class="fg"><label class="lab">Numero di partite simulate: <span class="val" id="n_sim_v">1000</span></label>
+      <input type="range" id="n_sim" min="10" max="100000" step="10" value="1000"><div class="lim"><span>10</span><span>100.000</span></div></div>
+    <div class="fg"><label class="lab">Numero di porte: <span class="val" id="n_porte_v">3</span></label>
+      <input type="range" id="n_porte" min="3" max="20" step="1" value="3"><div class="lim"><span>3</span><span>20</span></div></div>
+    <div class="help">Con più di tre porte il conduttore apre tutte le porte con la capra tranne una: restano chiuse solo
+      la porta scelta e un'altra.</div>
+    <button class="btn primary" id="sim">▶ Simula</button>
+    <hr>
+    <h4>Risultati</h4>
+    <div id="tab_sim"></div>
+  </div>
+  <div class="main">
+    <div id="grafico_sim" class="plot" style="height:420px"></div>
+    <div class="note">Le linee mostrano la frazione di partite vinte fino a quel momento con ciascuna strategia.
+      All'inizio oscillano molto; al crescere del numero di partite si stabilizzano attorno alle probabilità teoriche
+      (linee tratteggiate): 1/d restando e (d−1)/d cambiando, dove d è il numero di porte.</div>
+    <h4>Le prime 10 partite simulate</h4>
+    <div class="tabwrap" id="tab_prime"></div>
+  </div>
+</div>
+
+<!-- ======================= 3. Perché? ======================= -->
+<div class="page" id="p3">
+  <div class="col7">
+    <h3>Il ragionamento</h3>
+    <p>Quando scegli la prima porta, la probabilità di aver preso l'automobile è 1/3, e la probabilità che l'automobile
+      sia dietro una delle altre due porte è 2/3.</p>
+    <p>Il conduttore sa dove si trova l'automobile e apre <b>sempre</b> una porta con la capra. Questo non cambia la
+      probabilità che la tua porta sia quella giusta: resta 1/3. Tutta la probabilità 2/3 delle altre due porte si
+      concentra sull'unica porta rimasta chiusa.</p>
+    <p>In altre parole: <b>cambiando, vinci esattamente quando la tua prima scelta era sbagliata</b>, cioè con probabilità 2/3.</p>
+    <h4>I tre casi possibili</h4>
+    <p>Supponi di scegliere la porta 1. L'automobile può essere dietro ciascuna porta con probabilità 1/3:</p>
+    <table><thead><tr><th>Auto dietro la porta</th><th>Il conduttore apre</th><th>Restando (porta 1)</th><th>Cambiando</th><th>Probabilità</th></tr></thead>
+      <tbody>
+        <tr><td style="text-align:right">1</td><td>la porta 2 o la 3</td><td>vinci</td><td>perdi</td><td>1/3</td></tr>
+        <tr><td style="text-align:right">2</td><td>la porta 3</td><td>perdi</td><td>vinci</td><td>1/3</td></tr>
+        <tr><td style="text-align:right">3</td><td>la porta 2</td><td>perdi</td><td>vinci</td><td>1/3</td></tr>
+      </tbody></table>
+    <div class="note">Un trucco per convincersi: immagina 100 porte. Scegli la porta 1 e il conduttore apre 98 delle altre
+      99 porte, tutte con la capra, lasciando chiusa solo la porta 57. Resteresti sulla porta 1?</div>
+    <h4>Con il teorema di Bayes</h4>
+    <p>Siano A<sub>i</sub> = "l'auto è dietro la porta i" e C<sub>3</sub> = "il conduttore apre la porta 3", sapendo che
+      hai scelto la porta 1. Allora P(C<sub>3</sub> | A<sub>1</sub>) = 1/2, P(C<sub>3</sub> | A<sub>2</sub>) = 1,
+      P(C<sub>3</sub> | A<sub>3</sub>) = 0, e quindi</p>
+    <p style="text-align:center; font-size:1.1em;">P(A<sub>2</sub> | C<sub>3</sub>) = (1 · 1/3) / (1/2 · 1/3 + 1 · 1/3 + 0 · 1/3) = 2/3.</p>
+    <p>Cruciale è il fatto che il conduttore <b>conosce</b> la posizione dell'automobile e non apre mai la porta giusta.
+      Se aprisse una porta a caso (e trovasse per caso una capra), restare e cambiare darebbero entrambi probabilità 1/2.</p>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Il problema di Monty Hall — versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+const COL_RESTA = "#2166ac", COL_CAMBIA = "#d6604d";
+const sampleInt = d => 1 + Math.floor(Math.random() * d);       // sample.int(d, 1)
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 13, color: "#222" };
+
+// ================= 1. Gioca =========================================
+const gioco = { auto: sampleInt(3), scelta: null, aperta: null, finale: null, fase: "scegli", storia: [] };   // fase: scegli → decidi → fine
+const altraPorta = () => [1, 2, 3].find(i => i !== gioco.scelta && i !== gioco.aperta);
+
+function nuovaPartita() {
+  Object.assign(gioco, { auto: sampleInt(3), scelta: null, aperta: null, finale: null, fase: "scegli" });
+  renderGioco();
+}
+function scegli(i) {
+  if (gioco.fase !== "scegli") return;
+  gioco.scelta = i;
+  // il conduttore apre una porta con la capra diversa da quella scelta
+  const candidate = [1, 2, 3].filter(j => j !== i && j !== gioco.auto);
+  gioco.aperta = candidate.length === 1 ? candidate[0] : candidate[Math.floor(Math.random() * candidate.length)];
+  gioco.fase = "decidi";
+  renderGioco();
+}
+function concludi(cambia) {
+  if (gioco.fase !== "decidi") return;
+  gioco.finale = cambia ? altraPorta() : gioco.scelta;
+  gioco.fase = "fine";
+  gioco.storia.push({ strategia: cambia ? "cambia" : "resta", vinto: gioco.finale === gioco.auto });
+  renderGioco();
+}
+
+// disegno delle porte: stato "chiusa", "capra" o "auto"
+function disegnaPorte(stato, scelta, finale) {
+  $("porte").innerHTML = stato.map((s, k) => {
+    const i = k + 1, evid = i === scelta || i === finale;
+    const bordo = i === finale ? "darkgreen" : i === scelta ? COL_RESTA : "#4d4d4d";
+    const testo = { chiusa: "?", capra: "CAPRA", auto: "AUTO" }[s];
+    return `<div class="porta"><div class="nome">Porta ${i}</div>
+      <div class="anta ${s}" style="border:${evid ? 5 : 2}px solid ${bordo}">${testo}${s === "chiusa" ? '<span class="pomello"></span>' : ""}</div></div>`;
+  }).join("");
+}
+
+function renderGioco() {
+  const g = gioco;
+  $("istruzioni").innerHTML = g.fase === "scegli" ? "<h4>1. Scegli una porta</h4>" :
+    g.fase === "decidi" ? `<h4>2. Hai scelto la porta ${g.scelta}. Il conduttore ha aperto la porta ${g.aperta}: c'è una capra! Resti o cambi?</h4>` :
+    "<h4>3. Partita finita</h4>";
+  if (g.fase === "scegli")
+    $("pulsanti").innerHTML = [1, 2, 3].map(i => `<button class="btn btn-porta" data-porta="${i}">Porta ${i}</button>`).join("");
+  else if (g.fase === "decidi")
+    $("pulsanti").innerHTML = `<button class="btn btn-porta" id="resta" style="background:${COL_RESTA};color:white;border-color:${COL_RESTA}">Resto sulla porta ${g.scelta}</button>` +
+      `<button class="btn btn-porta" id="cambia" style="background:${COL_CAMBIA};color:white;border-color:${COL_CAMBIA}">Cambio: porta ${altraPorta()}</button>`;
+  else $("pulsanti").innerHTML = `<button class="btn primary" id="nuova">↻ Nuova partita</button>`;
+
+  let stato = ["chiusa", "chiusa", "chiusa"];
+  if (g.aperta) stato[g.aperta - 1] = "capra";
+  if (g.fase === "fine") { stato = ["capra", "capra", "capra"]; stato[g.auto - 1] = "auto"; }
+  disegnaPorte(stato, g.scelta, g.fase === "fine" ? g.finale : null);
+
+  if (g.fase === "fine") {
+    const u = g.storia[g.storia.length - 1], azione = u.strategia === "cambia" ? "Hai cambiato porta" : "Sei rimasto sulla tua porta";
+    $("esito").innerHTML = u.vinto ? `<p class="vinto">${azione} e hai vinto l'automobile!</p>` :
+      `<p class="perso">${azione} e hai trovato una capra. L'automobile era dietro la porta ${g.auto}.</p>`;
+  } else $("esito").innerHTML = "";
+
+  const riga = s => { const hs = g.storia.filter(e => e.strategia === s), v = hs.filter(e => e.vinto).length;
+    return [hs.length, v, hs.length ? (Math.round(1000 * v / hs.length) / 10) + "%" : "—"]; };
+  const rr = riga("resta"), rc = riga("cambia");
+  $("tab_gioco").innerHTML = `<table><thead><tr><th>Strategia</th><th>Partite</th><th>Vittorie</th><th>% vittorie</th></tr></thead><tbody>
+    <tr><td>Resto</td><td>${rr[0]}</td><td>${rr[1]}</td><td>${rr[2]}</td></tr>
+    <tr><td>Cambio</td><td>${rc[0]}</td><td>${rc[1]}</td><td>${rc[2]}</td></tr></tbody></table>`;
+
+  const perc = [rr, rc].map(r => (r[0] ? r[1] / r[0] : 0));
+  Plotly.react("grafico_gioco", [
+    { type: "bar", x: ["Resto", "Cambio"], y: perc, marker: { color: [COL_RESTA, COL_CAMBIA] }, width: 0.6,
+      text: [`n = ${rr[0]}`, `n = ${rc[0]}`], textposition: "inside", insidetextanchor: "start", textfont: { color: "white", size: 13 },
+      hovertemplate: "%{x}: %{y:.3f}<extra></extra>", showlegend: false, cliponaxis: false }
+  ], { font, title: { text: "Le tue partite", font: { size: 15 } },
+       xaxis: { showline: false, ticks: "", fixedrange: true },
+       yaxis: { range: [0, 1], title: { text: "Frazione di vittorie" }, showgrid: false, zeroline: false, showline: true, linecolor: "#333", ticks: "outside", fixedrange: true },
+       shapes: [1 / 3, 2 / 3].map(y => ({ type: "line", xref: "paper", x0: 0, x1: 1, y0: y, y1: y, line: { dash: "dash", color: "#666", width: 1 } })),
+       annotations: [["1/3", 1 / 3], ["2/3", 2 / 3]].map(([t, y]) => ({ text: t, xref: "paper", x: 1, xanchor: "right", y, yanchor: "bottom", showarrow: false, font: { color: "#666" } })),
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 40, b: 35 } }, cfg);
+}
+
+$("pulsanti").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.porta) scegli(Number(b.dataset.porta));
+  else if (b.id === "resta") concludi(false);
+  else if (b.id === "cambia") concludi(true);
+  else if (b.id === "nuova") nuovaPartita();
+});
+$("azzera").onclick = () => { gioco.storia = []; nuovaPartita(); };
+
+// ================= 2. Simulazione ===================================
+let sim = null;
+function simula() {
+  const n = Number($("n_sim").value), d = Number($("n_porte").value);
+  const auto = new Int32Array(n), scelta = new Int32Array(n), altra = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    auto[i] = sampleInt(d); scelta[i] = sampleInt(d);
+    // porta che il conduttore lascia chiusa (oltre a quella scelta):
+    // se la scelta è sbagliata è quella con l'auto, altrimenti una a caso tra le d − 1 non scelte
+    const o = sampleInt(d - 1), aCaso = o >= scelta[i] ? o + 1 : o;
+    altra[i] = scelta[i] === auto[i] ? aCaso : auto[i];
+  }
+  sim = { n, d, auto, scelta, altra };
+  renderSim();
+}
+function renderSim() {
+  const s = sim; let vr = 0, vc = 0;
+  const fr = new Float64Array(s.n), fc = new Float64Array(s.n);
+  for (let i = 0; i < s.n; i++) { if (s.scelta[i] === s.auto[i]) vr++; if (s.altra[i] === s.auto[i]) vc++; fr[i] = vr / (i + 1); fc[i] = vc / (i + 1); }
+  // per n grandi si disegnano al massimo circa 5000 punti per linea
+  const idx = [...new Set(Array.from({ length: 5000 }, (_, k) => Math.round(Math.exp(Math.log(s.n) * k / 4999))))];
+  const linea = (f, nome, col) => ({ type: "scatter", mode: "lines", x: idx, y: idx.map(i => f[i - 1]), name: nome, line: { color: col, width: 2 },
+                                     hovertemplate: `${nome}: %{y:.4f} dopo %{x} partite<extra></extra>` });
+  Plotly.react("grafico_sim", [
+    linea(fc, "Cambio", COL_CAMBIA), linea(fr, "Resto", COL_RESTA),
+    { type: "scatter", mode: "lines", x: [1, s.n], y: [(s.d - 1) / s.d, (s.d - 1) / s.d], name: `Teorica cambiando = ${s.d - 1}/${s.d}`, line: { color: COL_CAMBIA, width: 1, dash: "dash" }, hoverinfo: "skip" },
+    { type: "scatter", mode: "lines", x: [1, s.n], y: [1 / s.d, 1 / s.d], name: `Teorica restando = 1/${s.d}`, line: { color: COL_RESTA, width: 1, dash: "dash" }, hoverinfo: "skip" }
+  ], { font, title: { text: `Frequenza di vittoria al crescere del numero di partite (${s.d} porte)`, font: { size: 15 } },
+       xaxis: { type: "log", title: { text: "Numero di partite (scala logaritmica)" }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" },
+       yaxis: { range: [-0.04, 1.04], title: { text: "Frazione di vittorie" }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" },
+       legend: { x: 0.99, xanchor: "right", y: 0.5, yanchor: "middle", bgcolor: "rgba(0,0,0,0)" },
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 50, b: 55 } }, cfg);
+
+  $("tab_sim").innerHTML = `<table><thead><tr><th>Strategia</th><th>Vittorie</th><th>Frequenza</th><th>Probabilità teorica</th></tr></thead><tbody>
+    <tr><td>Resto</td><td>${vr}</td><td>${(vr / s.n).toFixed(4)}</td><td>${(1 / s.d).toFixed(4)}</td></tr>
+    <tr><td>Cambio</td><td>${vc}</td><td>${(vc / s.n).toFixed(4)}</td><td>${((s.d - 1) / s.d).toFixed(4)}</td></tr></tbody></table>`;
+  const k = Math.min(10, s.n), vv = b => (b ? "vince" : "perde");
+  $("tab_prime").innerHTML = `<table><thead><tr><th>Partita</th><th>Auto dietro la porta</th><th>Porta scelta</th><th>Altra porta rimasta chiusa</th><th>Restando</th><th>Cambiando</th></tr></thead><tbody>` +
+    Array.from({ length: k }, (_, i) => `<tr><td>${i + 1}</td><td>${s.auto[i]}</td><td>${s.scelta[i]}</td><td>${s.altra[i]}</td><td>${vv(s.scelta[i] === s.auto[i])}</td><td>${vv(s.altra[i] === s.auto[i])}</td></tr>`).join("") +
+    "</tbody></table>";
+}
+["n_sim", "n_porte"].forEach(id => $(id).addEventListener("input", () => { $(id + "_v").textContent = $(id).value; }));
+$("sim").onclick = simula;
+
+// ---- navigazione --------------------------------------------------------------
+document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === b.dataset.p));
+  if (b.dataset.p === "p1") renderGioco();
+  if (b.dataset.p === "p2") renderSim();     // ridisegna alla larghezza giusta
+}));
+
+renderGioco();
+simula();     // come ignoreNULL = FALSE: prima simulazione all'apertura
+</script>
+</body>
+</html>

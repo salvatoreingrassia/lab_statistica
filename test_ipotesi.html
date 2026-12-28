@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifica delle ipotesi: simulazione di test statistici</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 4px 0 8px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  input[type=number], select { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  input[type=number]:focus, select:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  button.btn { padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 10px; border-top: 1px solid #ddd; }
+  td:last-child { text-align: right; white-space: nowrap; }
+  #test_plot { width: 100%; height: 480px; }
+</style>
+</head>
+<body>
+
+<h2>Verifica delle ipotesi: simulazione di test statistici</h2>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div class="help"  style="font-size: 15px;"> <b>Descrizione.</b> Si estraggono campioni iid di numerosità n e si sceglie il test per H0; l'app mostra la
+      distribuzione campionaria della statistica test e la proporzione empirica di rifiuti dell'ipotesi nulla.
+      Se H0 è vera, tale proporzione stima l'<strong>errore di I tipo</strong>; altrimenti stima la
+      <strong>potenza del test</strong>.</div>
+
+    <div class="fg"><label class="lab" for="test_type">Tipo di test:</label>
+      <select id="test_type">
+        <option value="mean_known">Media, popolazione normale con varianza nota (test z)</option>
+        <option value="mean_unknown">Media, popolazione normale con varianza ignota (test t)</option>
+        <option value="mean_clt">Media, grandi campioni da diverse distribuzioni (TLC, test z)</option>
+        <option value="variance">Varianza, popolazione normale (test chi-quadrato)</option>
+        <option value="proportion">Proporzione (test z)</option>
+      </select></div>
+    <div class="fg"><label class="lab" for="alternative">Ipotesi alternativa:</label>
+      <select id="alternative">
+        <option value="two.sided">Bilaterale (≠)</option>
+        <option value="less">Unilaterale sinistra (&lt;)</option>
+        <option value="greater">Unilaterale destra (&gt;)</option>
+      </select></div>
+
+    <div class="fg"><label class="lab">Numerosità campionaria (n): <span class="val" id="n_v">30</span></label>
+      <input type="range" id="n" min="2" max="500" step="1" value="30"><div class="lim"><span>2</span><span>500</span></div></div>
+    <div class="fg"><label class="lab">Numero di campioni simulati: <span class="val" id="n_sim_v">500</span></label>
+      <input type="range" id="n_sim" min="50" max="2000" step="50" value="500"><div class="lim"><span>50</span><span>2000</span></div></div>
+    <div class="fg"><label class="lab">Livello di significatività (α): <span class="val" id="alpha_v">0.05</span></label>
+      <input type="range" id="alpha" min="0.01" max="0.2" step="0.01" value="0.05"><div class="lim"><span>0.01</span><span>0.2</span></div></div>
+
+    <div data-test="mean_known">
+      <div class="fg"><label class="lab" for="mkn_mu0">Valore sotto H0 (μ₀):</label><input type="number" id="mkn_mu0" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="mkn_mu">Vera media della popolazione (μ):</label><input type="number" id="mkn_mu" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="mkn_sigma">Vera deviazione standard (nota) (σ):</label><input type="number" id="mkn_sigma" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-test="mean_unknown">
+      <div class="fg"><label class="lab" for="mun_mu0">Valore sotto H0 (μ₀):</label><input type="number" id="mun_mu0" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="mun_mu">Vera media della popolazione (μ):</label><input type="number" id="mun_mu" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="mun_sigma">Vera deviazione standard della popolazione (σ):</label><input type="number" id="mun_sigma" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-test="mean_clt">
+      <div class="fg"><label class="lab" for="clt_dist">Distribuzione della popolazione:</label>
+        <select id="clt_dist"><option value="uniform">Uniforme</option><option value="exponential">Esponenziale</option>
+          <option value="chisq">Chi-quadrato</option><option value="bernoulli">Bernoulli</option></select></div>
+      <div data-dist="uniform">
+        <div class="fg"><label class="lab" for="clt_a">Estremo inferiore (a):</label><input type="number" id="clt_a" value="0" step="1"></div>
+        <div class="fg"><label class="lab" for="clt_b">Estremo superiore (b):</label><input type="number" id="clt_b" value="10" step="1"></div>
+      </div>
+      <div class="fg" data-dist="exponential"><label class="lab" for="clt_rate">Tasso (λ):</label><input type="number" id="clt_rate" value="0.5" min="0.01" step="0.1"></div>
+      <div class="fg" data-dist="chisq"><label class="lab" for="clt_df">Gradi di libertà:</label><input type="number" id="clt_df" value="3" min="1" step="1"></div>
+      <div class="fg" data-dist="bernoulli"><label class="lab">Probabilità di successo: <span class="val" id="clt_prob_v">0.3</span></label>
+        <input type="range" id="clt_prob" min="0.01" max="0.99" step="0.01" value="0.3"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
+      <div class="fg"><label class="lab" for="clt_mu0">Valore sotto H0 (μ₀):</label><input type="number" id="clt_mu0" value="5" step="0.5"></div>
+      <div class="help" id="clt_true_mean_note"></div>
+    </div>
+    <div data-test="variance">
+      <div class="fg"><label class="lab" for="var_sigma2_0">Valore sotto H0 (σ₀²):</label><input type="number" id="var_sigma2_0" value="1" min="0.01" step="0.1"></div>
+      <div class="fg"><label class="lab" for="var_mu">Vera media della popolazione (μ, valore qualsiasi):</label><input type="number" id="var_mu" value="0" step="1"></div>
+      <div class="fg"><label class="lab" for="var_sigma2">Vera varianza della popolazione (σ²):</label><input type="number" id="var_sigma2" value="1" min="0.01" step="0.1"></div>
+    </div>
+    <div data-test="proportion">
+      <div class="fg"><label class="lab">Valore sotto H0 (p₀): <span class="val" id="prop_p0_v">0.5</span></label>
+        <input type="range" id="prop_p0" min="0.01" max="0.99" step="0.01" value="0.5"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
+      <div class="fg"><label class="lab">Vera proporzione (p): <span class="val" id="prop_p_v">0.5</span></label>
+        <input type="range" id="prop_p" min="0.01" max="0.99" step="0.01" value="0.5"><div class="lim"><span>0.01</span><span>0.99</span></div></div>
+    </div>
+
+    <button class="btn" id="resample">↻ Simula di nuovo</button>
+    <hr>
+    <h4>Risultati</h4>
+    <div id="results_table"></div>
+  </div>
+
+  <div class="main">
+    <div id="test_plot"></div>
+    <p style="margin-top:16px">La curva è la distribuzione teorica della statistica test sotto H0. I punti e i segmenti
+      blu indicano il valore critico (o i valori critici) per l'α e l'ipotesi alternativa scelti. Ogni piccolo punto
+      sull'asse delle ascisse è la statistica test di un campione simulato: <strong>nero</strong> se quel campione non
+      porta a rifiutare H0, <strong>rosso</strong> se porta a rifiutarla.</p>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Verifica delle ipotesi: simulazione di test statistici
+//  Test z (varianza nota), t, z per grandi campioni (TLC), chi-quadrato
+//  per la varianza, z per la proporzione — versione HTML/JavaScript
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// ---- generatore con seme (mulberry32) e normali (Box–Muller) -----------------
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+let spare = null;
+function rnorm1() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - rng(), v = rng(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+
+// ---- funzioni di distribuzione ---------------------------------------------------
+function lgamma(z) {                                   // Lanczos (g = 7)
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+             12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+  z -= 1; let x = c[0]; for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function pgammaReg(a, x) {                             // P(a, x) regolarizzata inferiore
+  if (x <= 0) return 0;
+  const lf = a * Math.log(x) - x - lgamma(a);
+  if (x < a + 1) { let s = 1 / a, t = s; for (let n = 1; n < 1000; n++) { t *= x / (a + n); s += t; if (t < s * 1e-16) break; } return Math.exp(lf) * s; }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+  return 1 - Math.exp(lf) * h;
+}
+function betacf(a, b, x) {
+  let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d;
+  for (let m = 1; m <= 1000; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const dnorm = (x, m = 0, s = 1) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const pnorm = (x, m = 0, s = 1) => { const z = (x - m) / s, p = 0.5 * pgammaReg(0.5, z * z / 2); return z >= 0 ? 0.5 + p : 0.5 - p; };
+function qnorm(p, m = 0, s = 1) {                      // Acklam + un passo di Newton
+  if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239],
+        b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1],
+        c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],
+        d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  let q, r, x;
+  if (p < 0.02425) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else if (p > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  else { q = p - 0.5; r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+  const e = pnorm(x) - p; x -= e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / (1 + x * e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2) / 2);
+  return m + s * x;
+}
+function dchisq(x, df) {
+  if (x < 0) return 0;
+  if (x === 0) return df < 2 ? Infinity : df === 2 ? 0.5 : 0;
+  return Math.exp((df / 2 - 1) * Math.log(x) - x / 2 - (df / 2) * Math.LN2 - lgamma(df / 2));
+}
+const pchisq = (x, df) => pgammaReg(df / 2, x / 2);
+function qchisq(p, df) {
+  if (p <= 0) return 0; let lo = 0, hi = Math.max(1, df);
+  while (pchisq(hi, df) < p) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pchisq(m, df) < p) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  return (lo + hi) / 2;
+}
+const dt = (x, df) => Math.exp(lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + x * x / df));
+const pt = (t, df) => { const p = 0.5 * ibeta(df / (df + t * t), df / 2, 0.5); return t > 0 ? 1 - p : p; };
+function qt(p, df) {
+  if (p === 0.5) return 0;
+  const up = p > 0.5, pp = up ? p : 1 - p; let lo = 0, hi = 1;
+  while (pt(hi, df) < pp) hi *= 2;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (pt(m, df) < pp) lo = m; else hi = m; if (hi - lo < 1e-12 * hi) break; }
+  const q = (lo + hi) / 2; return up ? q : -q;
+}
+
+
+// ---- altri generatori casuali ------------------------------------------------
+function rgamma(a) {                         // Marsaglia & Tsang (2000)
+  if (a < 1) return rgamma(a + 1) * Math.pow(rng(), 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v; do { x = rnorm1(); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = rng();
+    if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+const rexp1 = rate => -Math.log(1 - rng()) / rate;
+const rchisq1 = df => 2 * rgamma(df / 2);
+const meanOf = x => x.reduce((a, b) => a + b, 0) / x.length;
+const sdOf = x => { const m = meanOf(x); return Math.sqrt(x.reduce((a, v) => a + (v - m) ** 2, 0) / (x.length - 1)); };
+const rnormS = (n, mu, s) => Array.from({ length: n }, () => mu + s * rnorm1());
+
+// ---- funzioni di simulazione: statistiche, p-value e rifiuti --------------------
+function pvalFromStat(stat, alt, pfun) {
+  const F = pfun(stat);
+  return alt === "two.sided" ? 2 * Math.min(F, 1 - F) : alt === "less" ? F : 1 - F;
+}
+function simula(nSim, stat, pfun, alpha, alt) {
+  const s = [], p = [], r = [];
+  for (let i = 0; i < nSim; i++) {
+    const z = stat(), pv = Math.min(pvalFromStat(z, alt, pfun), 1);
+    s.push(z); p.push(pv); r.push(pv < alpha ? 1 : 0);
+  }
+  return { statistic: s, p_value: p, reject: r };
+}
+function drawClt(n, dist, p1, p2) {
+  switch (dist) {
+    case "uniform": return Array.from({ length: n }, () => p1 + (p2 - p1) * rng());
+    case "exponential": return Array.from({ length: n }, () => rexp1(p1));
+    case "chisq": return Array.from({ length: n }, () => rchisq1(p1));
+    default: return Array.from({ length: n }, () => (rng() < p1 ? 1 : 0));
+  }
+}
+const cltTrueMean = (dist, p1, p2) => (dist === "uniform" ? (p1 + p2) / 2 : dist === "exponential" ? 1 / p1 : p1);
+const allEqual = (a, b, tol = 1.5e-8) => (b === 0 ? Math.abs(a - b) < tol : Math.abs(a - b) / Math.abs(b) < tol);
+
+// ---- stato: il seme aumenta a ogni modifica o con "Simula di nuovo" ---------------
+let seme = 1;
+const num = id => { const v = $(id).value.trim(); return v === "" ? NaN : Number(v); };
+const ok = (...v) => v.every(x => !Number.isNaN(x));                // req(...)
+const cltPars = () => {
+  const dist = $("clt_dist").value;
+  const p1 = { uniform: num("clt_a"), exponential: num("clt_rate"), chisq: num("clt_df"), bernoulli: num("clt_prob") }[dist];
+  return { dist, p1, p2: dist === "uniform" ? num("clt_b") : NaN };
+};
+
+function simResults() {
+  setSeed(seme + 123); spare = null;
+  const tt = $("test_type").value, a = num("alpha"), alt = $("alternative").value, n = num("n"), nSim = num("n_sim");
+  const norm = { d: x => dnorm(x), q: p => qnorm(p), p: x => pnorm(x) };
+  if (tt === "mean_known") {
+    const mu0 = num("mkn_mu0"), mu = num("mkn_mu"), s = num("mkn_sigma"); if (!ok(mu0, mu, s)) return null;
+    return { data: simula(nSim, () => (meanOf(rnormS(n, mu, s)) - mu0) / (s / Math.sqrt(n)), norm.p, a, alt),
+             ref: norm, trueEqualsNull: allEqual(mu, mu0), label: "z" };
+  }
+  if (tt === "mean_unknown") {
+    const mu0 = num("mun_mu0"), mu = num("mun_mu"), s = num("mun_sigma"); if (!ok(mu0, mu, s)) return null;
+    const df = n - 1;
+    return { data: simula(nSim, () => { const x = rnormS(n, mu, s); return (meanOf(x) - mu0) / (sdOf(x) / Math.sqrt(n)); }, t => pt(t, df), a, alt),
+             ref: { d: x => dt(x, df), q: p => qt(p, df) }, trueEqualsNull: allEqual(mu, mu0), label: "t" };
+  }
+  if (tt === "mean_clt") {
+    const { dist, p1, p2 } = cltPars(), mu0 = num("clt_mu0"); if (!ok(p1, mu0)) return null;
+    const tm = cltTrueMean(dist, p1, p2);
+    return { data: simula(nSim, () => { const x = drawClt(n, dist, p1, p2); return (meanOf(x) - mu0) / (sdOf(x) / Math.sqrt(n)); }, norm.p, a, alt),
+             ref: norm, trueEqualsNull: allEqual(tm, mu0, 1e-6), label: "z" };
+  }
+  if (tt === "variance") {
+    const s20 = num("var_sigma2_0"), mu = num("var_mu"), s2 = num("var_sigma2"); if (!ok(s20, mu, s2)) return null;
+    const df = n - 1;
+    return { data: simula(nSim, () => { const x = rnormS(n, mu, Math.sqrt(s2)); return df * sdOf(x) ** 2 / s20; }, c => pchisq(c, df), a, alt),
+             ref: { d: x => dchisq(x, df), q: p => qchisq(p, df) }, trueEqualsNull: allEqual(s2, s20), label: "χ²" };
+  }
+  const p0 = num("prop_p0"), p = num("prop_p");
+  return { data: simula(nSim, () => { let k = 0; for (let i = 0; i < n; i++) if (rng() < p) k++; return (k / n - p0) / Math.sqrt(p0 * (1 - p0) / n); }, norm.p, a, alt),
+           ref: norm, trueEqualsNull: allEqual(p, p0), label: "z" };
+}
+
+function render() {
+  const tt = $("test_type").value, dist = $("clt_dist").value;
+  document.querySelectorAll("[data-test]").forEach(el => { el.style.display = el.dataset.test === tt ? "" : "none"; });
+  document.querySelectorAll("[data-dist]").forEach(el => { el.style.display = el.dataset.dist === dist ? "" : "none"; });
+  const cp = cltPars();
+  $("clt_true_mean_note").textContent = Number.isNaN(cp.p1) ? "" :
+    "Vera media di questa distribuzione: " + String(Math.round(cltTrueMean(cp.dist, cp.p1, cp.p2) * 1000) / 1000);
+
+  const res = simResults();
+  if (!res) { Plotly.purge("test_plot"); $("results_table").innerHTML = ""; return; }
+  const d = res.data, a = num("alpha"), alt = $("alternative").value, q = res.ref.q;
+  const cv = alt === "two.sided" ? [q(a / 2), q(1 - a / 2)] : alt === "less" ? [q(a)] : [q(1 - a)];
+  const nRej = d.reject.reduce((s, v) => s + v, 0), rejRate = nRej / d.reject.length;
+  const r1 = v => String(Math.round(v * 10) / 10);
+
+  // curva teorica sotto H0, valori critici e statistiche simulate sull'asse
+  const fin = [...d.statistic, ...cv].filter(Number.isFinite);
+  const lo = Math.min(...fin), hi = Math.max(...fin), pad = Math.max((hi - lo) * 0.1, 0.5);
+  const xs = Array.from({ length: 500 }, (_, i) => lo - pad + (hi - lo + 2 * pad) * i / 499), dens = xs.map(res.ref.d);
+  const dmax = Math.max(...dens.filter(Number.isFinite)), dmin = Math.min(0, ...dens.filter(Number.isFinite));
+  const xr = [xs[0], xs[499]], dx = (xr[1] - xr[0]) * 0.04, dy = (dmax - dmin) * 0.04;
+  const cvx = [], cvy = []; cv.forEach(v => { cvx.push(v, v, null); cvy.push(0, res.ref.d(v), null); });
+  const nonRej = d.statistic.filter((_, i) => !d.reject[i]), rej = d.statistic.filter((_, i) => d.reject[i]);
+  Plotly.react("test_plot", [
+    { type: "scatter", mode: "lines", x: xs, y: dens, line: { color: "black", width: 1.5 }, showlegend: false,
+      hovertemplate: `${res.label} = %{x:.3f}<br>f = %{y:.4f}<extra></extra>` },
+    { type: "scatter", mode: "lines", x: [xr[0] - dx, xr[1] + dx], y: [0, 0], line: { color: "black", width: 1 }, hoverinfo: "skip", showlegend: false },
+    { type: "scatter", mode: "lines", x: cvx, y: cvy, line: { color: "blue", width: 1 }, hoverinfo: "skip", showlegend: false },
+    { type: "scatter", mode: "markers", x: cv, y: cv.map(() => 0), marker: { color: "blue", size: 7 }, showlegend: false,
+      hovertemplate: "valore critico %{x:.4f}<extra></extra>" },
+    { type: "scatter", mode: "markers", x: nonRej, y: nonRej.map(() => 0), marker: { color: "black", size: 5 }, showlegend: false,
+      hovertemplate: `${res.label} = %{x:.3f}<br>non rifiuta H0<extra></extra>` },
+    { type: "scatter", mode: "markers", x: rej, y: rej.map(() => 0), marker: { color: "red", size: 7 }, showlegend: false,
+      hovertemplate: `${res.label} = %{x:.3f}<br>rifiuta H0<extra></extra>` }
+  ], {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `n = ${num("n")}  —  il ${r1(100 * rejRate)}% dei campioni simulati rifiuta H0`, font: { size: 14 } },
+    xaxis: { range: [xr[0] - dx, xr[1] + dx], title: { text: res.label }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" },
+    yaxis: { range: [dmin - dy, dmax + dy], title: { text: `f(${res.label})` }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" },
+    annotations: [{ x: (lo + hi) / 2, y: dmax * 0.6, text: "1 - α = " + String(+(1 - a).toPrecision(7)), showarrow: false, font: { size: 20, color: "blue" } }],
+    plot_bgcolor: "white", paper_bgcolor: "white", hovermode: "closest", margin: { l: 65, r: 20, t: 50, b: 55 }
+  }, { responsive: true, displaylogo: false });
+
+  const ms = meanOf(d.statistic);
+  $("results_table").innerHTML = `<table>
+    <tr><td>Livello di significatività (α)</td><td>${r1(a * 100)}%</td></tr>
+    <tr><td>${res.trueEqualsNull ? "Errore di I tipo empirico" : "Potenza empirica"}</td><td>${r1(100 * rejRate)}%</td></tr>
+    <tr><td>Campioni che rifiutano H0</td><td>${nRej} / ${d.reject.length}</td></tr>
+    <tr><td>Media della statistica test</td><td>${Number.isFinite(ms) ? String(Math.round(ms * 1e4) / 1e4) : String(ms)}</td></tr></table>`;
+}
+
+// ---- eventi ----------------------------------------------------------------------------
+["n", "n_sim", "alpha", "clt_prob", "prop_p0", "prop_p"].forEach(id => $(id).addEventListener("input", () => { $(id + "_v").textContent = $(id).value; }));
+$("sidebar").addEventListener("input", () => { seme++; render(); });
+$("resample").onclick = () => { seme++; render(); };
+
+render();
+</script>
+</body>
+</html>

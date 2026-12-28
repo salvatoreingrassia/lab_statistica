@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confronto tra diverse medie al variare di un dato</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 14px 0 8px; }
+  .sidebar h4 { margin-top: 0; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  textarea { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+  textarea:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  .warn { color: #b30000; font-size: 90%; margin-top: 4px; }
+  .bottoni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-bottom: 6px; }
+  button.btn { width: 100%; padding: 6px 8px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-family: inherit; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 10px; border-top: 1px solid #ddd; }
+  td:last-child { text-align: right; }
+  .plot { width: 100%; }
+</style>
+</head>
+<body>
+
+<h2>Confronto tra valori medi (al variare di un dato)</h2>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="help" style="font-size: 15px;"><b>Descrizione.</b> Per un insieme fissato di dati (positivi), si assegna un ulteriore dato (punto mobile). Valutare come variano le medie armonica, geometrica, aritmetica, quadratica e potenziata di ordine <em>r</em> al variare del valore del nuovo punto .</div>
+    <div class="fg"><label class="lab" for="fixed_values">Dati fissi (numeri positivi, separati da virgole):</label>
+      <textarea id="fixed_values" rows="3">2,3,3,4,5,6,7,8,9</textarea>
+      <div id="data_warning"></div></div>
+    <div class="fg"><label class="lab">Valore del punto mobile: <span class="val" id="mv_v">10</span></label>
+      <input type="range" id="moving_value" min="0.1" max="20" step="0.1" value="10">
+      <div class="lim"><span id="mv_min">0.1</span><span id="mv_max">20</span></div></div>
+    <div class="fg"><label class="lab">Ordine r della media potenziata: <span class="val" id="r_v">1</span></label>
+      <input type="range" id="r" min="-10" max="10" step="0.1" value="1"><div class="lim"><span>-10</span><span>10</span></div></div>
+    <div class="bottoni">
+      <button class="btn" data-r="-1">Armonica (r=-1)</button>
+      <button class="btn" data-r="0">Geometrica (r=0)</button>
+      <button class="btn" data-r="1">Aritmetica (r=1)</button>
+      <button class="btn" data-r="2">Quadratica (r=2)</button>
+    </div>
+    <hr>
+    <h4>Statistiche correnti</h4>
+    <div id="stats_table"></div>
+  </div>
+
+  <div class="main">
+    <h4>Dati</h4>
+    <div id="dot_plot" class="plot" style="height:200px"></div>
+    <h4>Andamento delle medie al variare del punto mobile</h4>
+    <div id="trend_plot" class="plot" style="height:400px"></div>
+    <p style="margin-top:18px">Quando il punto mobile diventa molto grande, la <span style="color:#C44E52">media aritmetica</span>
+      e la <span style="color:#8172B2">media quadratica</span> continuano a crescere senza limite, mentre la
+      <span style="color:#55A868">media geometrica</span> e soprattutto la <span style="color:#4C72B0">media armonica</span>
+      si muovono appena — la media armonica è dominata dai valori piccoli, quindi un singolo punto molto grande non ha
+      quasi alcun effetto su di essa. La <span style="color:orange">media di potenza di ordine r</span> interpola tra
+      questi comportamenti: quanto più r è grande, tanto più peso viene dato ai valori grandi e tanto più la media
+      reagisce al punto mobile.</p>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  Confronto tra diversi tipi di media al variare di un dato
+//  M_r(x) = ((1/n) Σ x_i^r)^(1/r) per r ≠ 0;  M_0(x) = exp((1/n) Σ log x_i)
+//  Versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+function powerMean(x, r) {
+  x = x.filter(v => Number.isFinite(v) && v > 0);
+  const n = x.length; if (n === 0) return NaN;
+  if (Math.abs(r) < 1e-8) return Math.exp(x.reduce((s, v) => s + Math.log(v), 0) / n);
+  return Math.pow(x.reduce((s, v) => s + Math.pow(v, r), 0) / n, 1 / r);
+}
+function parseValues(txt) {
+  return txt.split(",").map(s => s.trim())
+    .map(s => (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN)).filter(Number.isFinite);
+}
+function median(x) { const s = [...x].sort((a, b) => a - b), h = (s.length - 1) / 2; return (s[Math.floor(h)] + s[Math.ceil(h)]) / 2; }
+const r2 = v => String(Math.round(v * 100) / 100);           // round(r, 2) stampato da R
+
+// ---- dati fissi e cursore del punto mobile ------------------------------------------
+const DEFAULT = [2, 3, 4, 5, 6, 7, 8];
+function fixedVals() { const v = parseValues($("fixed_values").value).filter(v => v > 0); return v.length < 2 ? DEFAULT : v; }
+let ultimi = null;
+function limiti(v) {
+  const mn = Math.min(...v), mx = Math.max(...v), pad = Math.max((mx - mn) * 0.6, 1);
+  return [Math.max(0.1, Math.floor(mn - pad)), Math.ceil(mx + pad)];
+}
+// mantiene l'intervallo del cursore coerente con i dati fissi
+function aggiornaCursore() {
+  const v = fixedVals(), k = v.join(","); if (k === ultimi) return; ultimi = k;
+  const [lo, hi] = limiti(v), s = $("moving_value"), cur = Number(s.value);
+  const nuovo = cur < lo || cur > hi ? median(v) : cur;
+  s.min = lo; s.max = hi; s.value = nuovo;
+  $("mv_min").textContent = lo; $("mv_max").textContent = hi;
+}
+
+// ---- grafici e tabella ------------------------------------------------------------------
+const cfg = { responsive: true, displaylogo: false };
+const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" };
+const pad4 = (lo, hi) => { const d = (hi - lo) * 0.04 || 0.5; return [lo - d, hi + d]; };
+const asse = (r, t) => ({ range: r, title: { text: t }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" });
+const MEDIE = [["Armonica", -1, "#4C72B0"], ["Geometrica", 0, "#55A868"], ["Aritmetica", 1, "#C44E52"], ["Quadratica", 2, "#8172B2"]];
+
+function render() {
+  aggiornaCursore();
+  const raw = parseValues($("fixed_values").value), dropped = raw.length - raw.filter(v => v > 0).length;
+  $("data_warning").innerHTML = raw.length > 0 && dropped > 0 ?
+    `<div class="warn">Nota: valori non positivi ignorati: ${dropped} (le medie di potenza richiedono x &gt; 0).</div>` : "";
+  const fv = fixedVals(), mv = Number($("moving_value").value), r = Number($("r").value), vals = [...fv, mv];
+  $("mv_v").textContent = mv; $("r_v").textContent = r;
+
+  // punti fissi e punto mobile
+  const xmn = Math.min(...vals), xmx = Math.max(...vals), p = Math.max((xmx - xmn) * 0.1, 0.5);
+  Plotly.react("dot_plot", [
+    { type: "scatter", mode: "markers", x: fv, y: fv.map(() => 1), name: "Punti fissi", marker: { color: "#666666", size: 12 }, hovertemplate: "%{x}<extra></extra>" },
+    { type: "scatter", mode: "markers", x: [mv], y: [1], name: "Punto mobile", marker: { color: "orange", size: 15, symbol: "triangle-up" }, hovertemplate: "%{x}<extra></extra>" }
+  ], { font, xaxis: asse(pad4(Math.max(0, xmn - p), xmx + p), "Valore"), yaxis: { ...asse(pad4(0.5, 1.5), ""), showticklabels: false, ticks: "" },
+       legend: { x: 0.99, xanchor: "right", y: 0.98, bgcolor: "rgba(0,0,0,0)" }, plot_bgcolor: "white", paper_bgcolor: "white",
+       margin: { l: 20, r: 15, t: 10, b: 50 } }, cfg);
+
+  // andamento delle medie al variare del punto mobile
+  const [lo, hi] = limiti(fv);
+  const grid = [...new Set([...Array.from({ length: 150 }, (_, i) => lo + (hi - lo) * i / 149), mv])].sort((a, b) => a - b);
+  const curva = rr => grid.map(v => powerMean([...fv, v], rr));
+  const serie = MEDIE.map(([nome, rr, col]) => ({ nome, col, y: curva(rr) })), yr = curva(r);
+  const tutti = [...serie.flatMap(s => s.y), ...yr].filter(Number.isFinite);
+  Plotly.react("trend_plot", [
+    ...serie.map(s => ({ type: "scatter", mode: "lines", x: grid, y: s.y, name: s.nome, line: { color: s.col, width: 2 },
+                         hovertemplate: `${s.nome}: %{y:.3f}<extra>punto mobile = %{x:.2f}</extra>` })),
+    { type: "scatter", mode: "lines", x: grid, y: yr, name: `Media di potenza (r=${r2(r)})`, line: { color: "orange", width: 2, dash: "dash" },
+      hovertemplate: `r = ${r2(r)}: %{y:.3f}<extra>punto mobile = %{x:.2f}</extra>` }
+  ], { font, xaxis: asse(pad4(grid[0], grid[grid.length - 1]), "Valore del punto mobile"),
+       yaxis: asse(pad4(Math.min(...tutti), Math.max(...tutti)), "Valore della media"),
+       shapes: [{ type: "line", xref: "x", yref: "paper", x0: mv, x1: mv, y0: 0, y1: 1, line: { color: "#666666", width: 1.5, dash: "dot" } }],
+       legend: { x: 0.01, y: 0.99, bgcolor: "rgba(0,0,0,0)" }, hovermode: "closest",
+       plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 10, b: 50 } }, cfg);
+
+  // round(…, 3) mostrato da renderTable con il numero di decimali predefinito (2)
+  const f2 = v => (Number.isFinite(v) ? (Math.round(v * 1000) / 1000).toFixed(2) : "NA");
+  const righe = [["Media armonica (r = -1)", powerMean(vals, -1)], ["Media geometrica (r = 0)", powerMean(vals, 0)],
+                 ["Media aritmetica (r = 1)", powerMean(vals, 1)], ["Media quadratica (r = 2)", powerMean(vals, 2)],
+                 [`Media di potenza (r = ${r2(r)})`, powerMean(vals, r)]];
+  $("stats_table").innerHTML = "<table>" + righe.map(([a, b]) => `<tr><td>${a}</td><td>${f2(b)}</td></tr>`).join("") + "</table>";
+}
+
+$("fixed_values").addEventListener("input", render);
+$("moving_value").addEventListener("input", render);
+$("r").addEventListener("input", render);
+document.querySelectorAll("button[data-r]").forEach(b => b.addEventListener("click", () => { $("r").value = b.dataset.r; render(); }));
+render();
+</script>
+</body>
+</html>
