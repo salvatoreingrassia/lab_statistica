@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La distribuzione Normale(μ, σ²)</title>
+<script>
+  window.MathJax = { tex: { displayMath: [['$$', '$$']] } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 14px 0 8px; }
+  .sidebar h4 { margin-top: 4px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label { display: block; margin: 3px 0; cursor: pointer; }
+  input[type=number] { width: 100%; padding: 6px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; }
+  input[type=number]:focus { border-color: #66afe9; outline: 0; box-shadow: 0 0 6px rgba(102,175,233,.6); }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  button.btn { padding: 6px 12px; margin: 0 4px 6px 0; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 6px 10px; border-top: 1px solid #ddd; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  .err { color: #999; padding: 8px 0; }
+  #hist_plot { width: 100%; height: 480px; }
+
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; margin-bottom: 20px; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7; padding: 10px 15px;
+                 border-radius: 4px 4px 0 0; margin-bottom: -1px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border-color: #ddd; border-bottom-color: #fff; }
+  .tab { display: none; } .tab.active { display: block; }
+  .slider-row { display: flex; align-items: center; gap: 8px; } .slider-row > div { flex: 1; }
+  .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ccc; background: #fff; cursor: pointer; color: #555; font-size: 12px; flex: none; }
+  .play:hover { background: #e6e6e6; }
+  #d_plot { width: 100%; height: 500px; }
+</style>
+</head>
+<body>
+
+<h2>La distribuzione Normale(μ, σ²)</h2>
+
+<div class="tabs" id="tabs">
+  <button class="active" data-tab="t1">1 · Densità al variare dei parametri</button>
+  <button data-tab="t2">2 · Simulazione di dati</button>
+</div>
+
+<!-- ======================= 1. Densità al variare dei parametri ======================= -->
+<div class="tab active" id="t1">
+<div class="layout">
+  <div class="sidebar">
+      <div class="help" style="font-size: 15px;"> <b>Descrizione.</b> Al variare dei valori dei parametri (muovendo i cursori o premendo ▶ per l'animazione), si osserva come cambia la curva. La media μ sposta la curva lungo
+      l'asse <em>x</em> senza cambiarne la forma; la deviazione standard σ la rende più larga e bassa o più stretta e alta, lasciando sempre l'area totale  uguale a 1.</div>
+    <div class="fg"><label class="lab">Media (μ): <span class="val" id="d_mu_v">0</span></label>
+      <div class="slider-row"><div><input type="range" id="d_mu" min="-5" max="5" step="0.1" value="0"><div class="lim"><span>-5</span><span>5</span></div></div>
+        <button class="play" data-slider="d_mu" title="Avvia/ferma l'animazione">▶</button></div></div>
+    <div class="fg"><label class="lab">Deviazione standard (σ): <span class="val" id="d_sigma_v">1</span></label>
+      <div class="slider-row"><div><input type="range" id="d_sigma" min="0.2" max="4" step="0.05" value="1"><div class="lim"><span>0.2</span><span>4</span></div></div>
+        <button class="play" data-slider="d_sigma" title="Avvia/ferma l'animazione">▶</button></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="d_ref" checked> Mostra la normale standard N(0, 1) come riferimento</label>
+      <label><input type="checkbox" id="d_area" checked> Colora l'area tra μ − σ e μ + σ</label>
+      <label><input type="checkbox" id="d_flessi"> Mostra il massimo e i punti di flesso</label>
+      <label><input type="checkbox" id="d_fissi" checked> Assi fissi</label>
+    </div>
+    <hr>
+    <button class="btn" id="d_fissa">📌 Fissa la curva attuale</button>
+    <button class="btn" id="d_pulisci">⌫ Cancella le curve fissate</button>
+    <div class="help" style="margin-top:8px">Le curve fissate restano nel grafico per il confronto (al massimo 8).</div>
+    <hr>
+    <h4>Proprietà della curva</h4>
+    <div id="d_tab"></div>
+  </div>
+  <div class="main">
+    <div id="d_plot"></div>
+    <p style="margin-top:16px">$$f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$</p>
+    <p>La curva è simmetrica attorno a μ, che è anche media, mediana e moda. Il massimo vale 1/(σ√(2π)): dimezzando σ la
+      curva diventa alta il doppio. I punti di flesso, dove la curva cambia concavità, si trovano a μ ± σ. Qualunque siano
+      μ e σ, l'area tra μ − σ e μ + σ è sempre circa il 68.27%.</p>
+  </div>
+</div>
+</div>
+
+<!-- ======================= 2. Simulazione di dati ======================= -->
+<div class="tab" id="t2">
+
+<div class="layout">
+  <div class="sidebar">
+     <div class="help" style="font-size: 15px;"> <b>Descrizione.</b> Genera <em>n</em> valori casuali dalla distribuzione normale con media μ e deviazione standard σ, e
+      confronta l'istogramma con la densità teorica (la curva a campana). Al crescere di <em>n</em>, l'istogramma si
+      avvicina alla curva.</div>
+    <div class="fg"><label class="lab" for="mu">Media (μ):</label><input type="number" id="mu" value="0" step="0.5"></div>
+    <div class="fg"><label class="lab" for="sigma">Deviazione standard (σ):</label><input type="number" id="sigma" value="1" min="0.01" step="0.1"></div>
+    <div class="fg"><label class="lab">Numerosità campionaria (n): <span class="val" id="n_v">100</span></label>
+      <input type="range" id="n" min="5" max="1000000" step="5" value="100"><div class="lim"><span>5</span><span>1.000.000</span></div></div>
+    <div class="fg"><label class="lab">Numero di classi dell'istogramma: <span class="val" id="bins_v">10</span></label>
+      <input type="range" id="bins" min="2" max="50" step="1" value="10"><div class="lim"><span>2</span><span>50</span></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="show_dens" checked> Mostra la densità teorica (curva normale)</label>
+      <label><input type="checkbox" id="show_sigma"> Mostra μ e gli intervalli μ ± σ, μ ± 2σ, μ ± 3σ</label>
+      <label><input type="checkbox" id="show_points" checked> Mostra i punti campionati sull'asse</label>
+    </div>
+    <button class="btn" id="resample">↻ Estrai un nuovo campione</button>
+    <hr>
+    <h4>Campione e teoria a confronto</h4>
+    <div id="stats_table"></div>
+  </div>
+
+  <div class="main">
+    <div id="hist_plot"></div>
+    <p style="margin-top:16px">L'istogramma è disegnato sulla scala della densità (area totale = 1), quindi si può
+      confrontare direttamente con la densità teorica normale. Con poche osservazioni le barre oscillano molto attorno
+      alla curva; aumentando n le oscillazioni si riducono.</p>
+    <h4>Regola empirica 68–95–99.7</h4>
+    <p>In una distribuzione normale circa il 68% dei valori cade entro una deviazione standard dalla media, circa il
+      95% entro due e circa il 99.7% entro tre. La tabella confronta queste percentuali teoriche con quelle osservate
+      nel campione.</p>
+    <div id="rule_table"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// =====================================================================
+//  La distribuzione Normale(mu, sigma^2): densità al variare dei parametri
+//  e simulazione di dati. Versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+const MAX_PUNTI = 10000;     // punti disegnati al massimo sull'asse (per non rallentare il grafico)
+
+// generatore con seme (mulberry32) e normali (Box–Muller)
+let rng = Math.random, spare = null;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0; spare = null;
+  rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function rnorm1() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - rng(), v = rng(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+const dnorm = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const TEO = [0.682689492137086, 0.954499736103642, 0.997300203936740];    // 2·pnorm(k) − 1, k = 1, 2, 3
+const g = v => String(+v.toPrecision(6));          // %g
+const rnum = v => String(+v.toPrecision(15));      // come paste0() di un numero in R
+
+// ---- campione: nuovo con il pulsante o quando cambiano n, μ o σ --------------------
+let seme = 1, x = null, errore = null;
+function pars() {
+  const ms = $("mu").value.trim(), ss = $("sigma").value.trim(), mu = Number(ms), sigma = Number(ss);
+  if (ms === "" || Number.isNaN(mu)) return { errore: "Inserisci un valore per μ" };
+  if (ss === "" || Number.isNaN(sigma) || !(sigma > 0)) return { errore: "σ deve essere positiva" };
+  return { mu, sigma };
+}
+function estrai() {
+  const q = pars(); errore = q.errore || null;
+  if (errore) { x = null; return; }
+  setSeed(seme + 2026);
+  const n = Number($("n").value);
+  x = new Float64Array(n);
+  for (let i = 0; i < n; i++) x[i] = q.mu + q.sigma * rnorm1();
+}
+
+function render() {
+  if (errore) {
+    Plotly.purge("hist_plot");
+    ["hist_plot", "stats_table", "rule_table"].forEach(id => { $(id).innerHTML = `<div class="err">${errore}</div>`; });
+    return;
+  }
+  if ($("hist_plot").querySelector(".err")) $("hist_plot").innerHTML = "";
+  const q = pars(), n = x.length, bins = Number($("bins").value);
+  let mn = Infinity, mx = -Infinity, s = 0;
+  for (let i = 0; i < n; i++) { const v = x[i]; s += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+  // le classi coprono l'intervallo mu ± 4 sigma, allargato se qualche valore cade fuori
+  const lo = Math.min(q.mu - 4 * q.sigma, mn), hi = Math.max(q.mu + 4 * q.sigma, mx), w = (hi - lo) / bins;
+  const counts = new Array(bins).fill(0);
+  for (let i = 0; i < n; i++) counts[Math.min(bins - 1, Math.max(0, Math.ceil((x[i] - lo) / w - 1e-9) - 1))]++;
+  const dens = counts.map(c => c / (n * w)), ymax = Math.max(...dens, dnorm(0, 0, q.sigma)) * 1.15;
+
+  const tr = [{ type: "bar", x: dens.map((_, i) => lo + (i + 0.5) * w), y: dens, width: w, showlegend: false,
+                marker: { color: "lightblue", line: { color: "white", width: 1 } },
+                customdata: counts, hovertemplate: "%{x:.3g}<br>densità %{y:.4f}<br>%{customdata} valori<extra></extra>" }];
+  const shapes = [];
+  if ($("show_dens").checked) {
+    const xs = Array.from({ length: 400 }, (_, i) => lo + (hi - lo) * i / 399);
+    tr.push({ type: "scatter", mode: "lines", x: xs, y: xs.map(v => dnorm(v, q.mu, q.sigma)), line: { color: "red", width: 2 },
+              name: `Densità teorica N(${g(q.mu)}, ${g(q.sigma)}²)`, hoverinfo: "skip" });
+  }
+  if ($("show_sigma").checked) {
+    const vl = (xv, color, dash, width) => shapes.push({ type: "line", xref: "x", yref: "paper", x0: xv, x1: xv, y0: 0, y1: 1, line: { color, dash, width } });
+    vl(q.mu, "darkblue", "solid", 2);
+    [-1, 1].forEach(k => vl(q.mu + k * q.sigma, "darkblue", "dash", 1));
+    [-2, 2].forEach(k => vl(q.mu + k * q.sigma, "darkblue", "dot", 1));
+    [-3, 3].forEach(k => vl(q.mu + k * q.sigma, "#7f7f7f", "dot", 1));
+    [["μ", "darkblue", "solid"], ["μ ± σ", "darkblue", "dash"], ["μ ± 2σ", "darkblue", "dot"], ["μ ± 3σ", "#7f7f7f", "dot"]].forEach(([nm, c, d]) =>
+      tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], name: nm, line: { color: c, dash: d, width: 2 } }));
+  }
+  if ($("show_points").checked) {
+    const np = Math.min(n, MAX_PUNTI), vp = Array.from(x.subarray(0, np));
+    tr.push({ type: np > 3000 ? "scattergl" : "scatter", mode: "markers", x: vp, y: new Array(np).fill(0),
+              marker: { color: "rgba(0,0,0,0.3)", size: 5 }, showlegend: false, hoverinfo: "skip" });
+  }
+  const asse = (r, t) => ({ range: r, title: { text: t }, showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" });
+  const dx = (hi - lo) * 0.04;
+  Plotly.react("hist_plot", tr, {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `Istogramma di n = ${n} valori da N(${rnum(q.mu)}, ${rnum(q.sigma)}²)`, font: { size: 14 } }, bargap: 0,
+    xaxis: asse([lo - dx, hi + dx], "x"), yaxis: asse([-0.04 * ymax, ymax * 1.04], "Densità"),
+    shapes, showlegend: true, legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(0,0,0,0)" },
+    plot_bgcolor: "white", paper_bgcolor: "white", hovermode: "closest", margin: { l: 65, r: 20, t: 50, b: 55 }
+  }, { responsive: true, displaylogo: false });
+
+  // statistiche del campione
+  const m = s / n; let ss = 0; for (let i = 0; i < n; i++) ss += (x[i] - m) ** 2;
+  const ord = Float64Array.from(x).sort(), h = (n - 1) * 0.5, med = ord[Math.floor(h)] + (h - Math.floor(h)) * (ord[Math.ceil(h)] - ord[Math.floor(h)]);
+  const v = ss / (n - 1), f3 = z => z.toFixed(3);
+  const righe = [["Media", f3(m), f3(q.mu)], ["Mediana", f3(med), f3(q.mu)], ["Varianza", f3(v), f3(q.sigma ** 2)],
+                 ["Deviazione standard", f3(Math.sqrt(v)), f3(q.sigma)], ["Minimo", f3(mn), "−∞"], ["Massimo", f3(mx), "+∞"]];
+  $("stats_table").innerHTML = `<table><thead><tr><th>Quantità</th><th>Campione</th><th>Teoria</th></tr></thead><tbody>` +
+    righe.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") + "</tbody></table>";
+
+  // regola empirica 68–95–99.7
+  const oss = [1, 2, 3].map(k => { let c = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i] - q.mu) <= k * q.sigma) c++; return c / n; });
+  const nomi = ["μ ± σ", "μ ± 2σ", "μ ± 3σ"];
+  $("rule_table").innerHTML = `<table><thead><tr><th>Intervallo</th><th>Percentuale nel campione</th><th>Percentuale teorica</th></tr></thead><tbody>` +
+    nomi.map((nm, i) => `<tr><td>${nm}</td><td>${(100 * oss[i]).toFixed(2)}%</td><td>${(100 * TEO[i]).toFixed(2)}%</td></tr>`).join("") + "</tbody></table>";
+}
+
+// ---- eventi ------------------------------------------------------------------------
+$("n").addEventListener("input", () => { $("n_v").textContent = $("n").value; seme++; estrai(); render(); });
+["mu", "sigma"].forEach(id => $(id).addEventListener("input", () => { seme++; estrai(); render(); }));
+$("bins").addEventListener("input", () => { $("bins_v").textContent = $("bins").value; render(); });
+["show_dens", "show_sigma", "show_points"].forEach(id => $(id).addEventListener("change", render));
+$("resample").onclick = () => { seme++; estrai(); render(); };
+
+estrai(); render();
+
+// ================= 1. Densità al variare dei parametri ===================
+const PAL = ["#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#e6ab02", "#a6761d", "#666666"];
+let fissate = [];                                   // curve fissate { mu, sigma }, al massimo 8
+const f2 = v => v.toFixed(2), f4 = v => v.toFixed(4);
+
+function renderDensita() {
+  const mu = Number($("d_mu").value), s = Number($("d_sigma").value), ref = $("d_ref").checked;
+  $("d_mu_v").textContent = $("d_mu").value; $("d_sigma_v").textContent = $("d_sigma").value;
+  let xl, ymax;
+  if ($("d_fissi").checked) { xl = [-10, 10]; ymax = dnorm(0, 0, 0.2) * 1.05; }
+  else {
+    const tm = [mu, ...fissate.map(f => f.mu), ...(ref ? [0] : [])], ts = [s, ...fissate.map(f => f.sigma), ...(ref ? [1] : [])];
+    xl = [Math.min(...tm.map((m, i) => m - 4 * ts[i])), Math.max(...tm.map((m, i) => m + 4 * ts[i]))];
+    ymax = Math.max(...ts.map(v => dnorm(0, 0, v))) * 1.1;
+  }
+  const xs = Array.from({ length: 600 }, (_, i) => xl[0] + (xl[1] - xl[0]) * i / 599);
+  const tr = [], ann = [];
+  const curva = (m, sd, line, name) => ({ type: "scatter", mode: "lines", x: xs, y: xs.map(v => dnorm(v, m, sd)), line, name,
+                                           hovertemplate: `${name}<br>x = %{x:.2f}, f(x) = %{y:.4f}<extra></extra>` });
+  if (ref) tr.push(curva(0, 1, { color: "#8c8c8c", width: 2, dash: "dash" }, "N(0, 1)"));
+  fissate.forEach((f, i) => tr.push(curva(f.mu, f.sigma, { color: PAL[i], width: 2 }, `N(${f2(f.mu)}, ${f2(f.sigma)}²)`)));
+  if ($("d_area").checked) {
+    const xa = Array.from({ length: 200 }, (_, i) => mu - s + 2 * s * i / 199);
+    tr.push({ type: "scatter", mode: "lines", x: [...xa, ...[...xa].reverse()], y: [...xa.map(v => dnorm(v, mu, s)), ...xa.map(() => 0)],
+              fill: "toself", fillcolor: "rgba(255,0,0,0.15)", line: { width: 0 }, showlegend: false, hoverinfo: "skip" });
+    ann.push({ x: mu, y: dnorm(mu + s / 2, mu, s) / 2, text: "<b>68.27%</b>", showarrow: false, font: { color: "darkred", size: 14 } });
+  }
+  tr.push(curva(mu, s, { color: "red", width: 3 }, `Curva attuale N(${f2(mu)}, ${f2(s)}²)`));
+  const top = dnorm(0, 0, s), yf = dnorm(1, 0, s);
+  tr.push({ type: "scatter", mode: "lines", x: [mu, mu], y: [0, top], line: { color: "red", width: 1, dash: "dot" }, showlegend: false, hoverinfo: "skip" });
+  if ($("d_flessi").checked) {
+    tr.push({ type: "scatter", mode: "lines", x: [mu - s, mu - s, null, mu + s, mu + s], y: [0, yf, null, 0, yf], line: { color: "darkblue", width: 1, dash: "dot" }, showlegend: false, hoverinfo: "skip" });
+    tr.push({ type: "scatter", mode: "markers", x: [mu], y: [top], marker: { color: "darkblue", size: 11 }, showlegend: false, hovertemplate: "massimo %{y:.4f}<extra></extra>" });
+    tr.push({ type: "scatter", mode: "markers", x: [mu - s, mu + s], y: [yf, yf], marker: { color: "white", size: 11, line: { color: "darkblue", width: 2 } }, showlegend: false, hovertemplate: "flesso (%{x:.2f}, %{y:.4f})<extra></extra>" });
+    ann.push({ x: mu, y: top, text: `massimo = ${top.toFixed(3)}`, showarrow: false, xanchor: "left", xshift: 12, font: { color: "darkblue" } },
+             { x: mu + s, y: yf, text: "flesso", showarrow: false, xanchor: "left", xshift: 10, font: { color: "darkblue" } },
+             { x: mu - s, y: yf, text: "flesso", showarrow: false, xanchor: "right", xshift: -10, font: { color: "darkblue" } });
+  }
+  const pd = (xl[1] - xl[0]) * 0.04;
+  const asseG = (r, t) => ({ range: r, title: { text: t }, showgrid: true, gridcolor: "#ebebeb", zeroline: false, showline: true, linecolor: "#333", ticks: "outside" });
+  Plotly.react("d_plot", tr, {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `Densità di N(${f2(mu)}, ${f2(s)}²)`, font: { size: 15 } },
+    xaxis: asseG([xl[0] - pd, xl[1] + pd], "x"), yaxis: asseG([-0.04 * ymax, ymax * 1.04], "Densità f(x)"),
+    annotations: ann, showlegend: true, legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(0,0,0,0)" }, hovermode: "closest",
+    plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 50, b: 50 }
+  }, { responsive: true, displaylogo: false });
+
+  $("d_tab").innerHTML = `<table><thead><tr><th>Proprietà</th><th>Valore</th></tr></thead><tbody>
+    <tr><td>Media = mediana = moda</td><td>${f4(mu)}</td></tr>
+    <tr><td>Varianza σ²</td><td>${f4(s * s)}</td></tr>
+    <tr><td>Altezza massima 1/(σ√(2π))</td><td>${f4(top)}</td></tr>
+    <tr><td>Punti di flesso μ ± σ</td><td>${f4(mu - s)} e ${f4(mu + s)}</td></tr>
+    <tr><td>P(μ − σ &lt; X &lt; μ + σ)</td><td>68.27%</td></tr>
+    <tr><td>P(μ − 2σ &lt; X &lt; μ + 2σ)</td><td>95.45%</td></tr></tbody></table>`;
+}
+
+["d_mu", "d_sigma", "d_ref", "d_area", "d_flessi", "d_fissi"].forEach(id => $(id).addEventListener("input", renderDensita));
+$("d_fissa").onclick = () => {
+  const nuova = { mu: Number($("d_mu").value), sigma: Number($("d_sigma").value) };
+  if (!fissate.some(f => f.mu === nuova.mu && f.sigma === nuova.sigma)) fissate = [...fissate, nuova].slice(-8);
+  renderDensita();
+};
+$("d_pulisci").onclick = () => { fissate = []; renderDensita(); };
+
+// animazione dei cursori: un passo ogni 150 ms fino al massimo, senza ripetizione
+const timer = {};
+function ferma(id) { clearInterval(timer[id]); timer[id] = null; document.querySelector(`.play[data-slider=${id}]`).textContent = "▶"; }
+document.querySelectorAll(".play").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.slider, sl = $(id);
+  if (timer[id]) { ferma(id); return; }
+  const passo = Number(sl.step), max = Number(sl.max), dec = (sl.step.split(".")[1] || "").length;
+  if (Number(sl.value) + passo / 2 >= max) sl.value = sl.min;
+  b.textContent = "❚❚";
+  timer[id] = setInterval(() => {
+    const v = Number(sl.value) + passo;
+    if (v > max + passo / 2) { ferma(id); return; }
+    sl.value = v.toFixed(dec); renderDensita();
+    if (Number(sl.value) + passo / 2 >= max) ferma(id);
+  }, 150);
+}));
+
+// ---- schede --------------------------------------------------------------------------
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === b.dataset.tab));
+  if (b.dataset.tab === "t1") renderDensita(); else render();      // ridisegna alla larghezza giusta
+  if (b.dataset.tab !== "t1") ["d_mu", "d_sigma"].forEach(id => { if (timer[id]) ferma(id); });
+}));
+
+renderDensita();
+</script>
+<footer>
+    <p> Autore: Salvatore Ingrassia </p>
+</footer>
+
+</body>
+</html>

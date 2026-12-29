@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La distribuzione di Poisson(λ)</title>
+<script>
+  window.MathJax = { tex: { displayMath: [['$$', '$$']] } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 0 16px 40px; line-height: 1.45; }
+  h2 { font-weight: 500; font-size: 28px; margin: 18px 0 16px; }
+  h4 { font-size: 17px; font-weight: 500; margin: 14px 0 8px; }
+  .sidebar h4 { margin-top: 4px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .sidebar { flex: 0 0 33%; max-width: 400px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 860px) { .layout { flex-direction: column; } .sidebar { width: 100%; max-width: none; flex: none; } }
+  .fg { margin-bottom: 14px; }
+  label.lab { display: block; font-weight: 700; margin-bottom: 4px; }
+  .chk label { display: block; margin: 3px 0; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: #428bca; }
+  .val { display: inline-block; background: #428bca; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
+  .lim { display: flex; justify-content: space-between; font-size: 11px; color: #777; }
+  .help { color: #737373; font-size: 13px; margin-bottom: 14px; }
+  button.btn { margin: 0 4px 6px 0; padding: 6px 12px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  button.btn:hover { background: #e6e6e6; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 16px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 5px 10px; border-top: 1px solid #ddd; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #freq_table th:first-child, #freq_table td:first-child { text-align: right; }
+  th { border-bottom: 2px solid #ddd; border-top: none; }
+  tbody tr:nth-child(odd) { background: #f9f9f9; }
+  #bar_plot { width: 100%; height: 480px; }
+
+  .tabs { display: flex; border-bottom: 1px solid #ddd; flex-wrap: wrap; margin-bottom: 20px; }
+  .tabs button { border: 1px solid transparent; border-bottom: none; background: none; color: #337ab7; padding: 10px 15px;
+                 border-radius: 4px 4px 0 0; margin-bottom: -1px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .tabs button:hover { background: #eee; }
+  .tabs button.active { color: #555; background: #fff; border-color: #ddd; border-bottom-color: #fff; }
+  .tab { display: none; } .tab.active { display: block; }
+  .slider-row { display: flex; align-items: center; gap: 8px; } .slider-row > div { flex: 1; }
+  .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ccc; background: #fff; cursor: pointer; color: #555; font-size: 12px; flex: none; }
+  .play:hover { background: #e6e6e6; }
+  .sub { margin: 4px 0 6px 22px; }
+  #d_plot { width: 100%; height: 480px; } #d_plot_cum { width: 100%; height: 300px; }
+</style>
+</head>
+<body>
+
+<h2>La distribuzione di Poisson(λ)</h2>
+
+<div class="tabs" id="tabs">
+  <button class="active" data-tab="t1">1 · Distribuzione al variare del parametro</button>
+  <button data-tab="t2">2 · Simulazione di dati</button>
+</div>
+
+<!-- ======================= 1. Distribuzione al variare del parametro ======================= -->
+<div class="tab active" id="t1">
+<div class="layout">
+  <div class="sidebar">
+     <div class="help" style="font-size: 15px;"> <b>Descrizione.</b> Al variare dei valori dei parametri (muovendo i cursori o premendo ▶ per l'animazione), si osserva come cambia la distribuzione di probabilità.  Con λ piccolo la distribuzione è concentrata vicino a 0 e molto asimmetrica; al crescere di λ si sposta a destra, si
+      allarga e diventa più simmetrica.</div>
+    <div class="fg"><label class="lab">Parametro λ (media): <span class="val" id="d_lambda_v">3</span></label>
+      <div class="slider-row"><div><input type="range" id="d_lambda" min="0.1" max="30" step="0.1" value="3"><div class="lim"><span>0.1</span><span>30</span></div></div>
+        <button class="play" data-slider="d_lambda" title="Avvia/ferma l'animazione">▶</button></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="d_media" checked> Mostra la media λ e l'intervallo λ ± √λ</label>
+      <label><input type="checkbox" id="d_norm"> Sovrapponi la normale N(λ, λ)</label>
+      <label><input type="checkbox" id="d_binom"> Confronta con la Binomiale(m, λ/m)</label>
+      <div class="sub" id="box_m"><label class="lab">Numero di prove della binomiale (m): <span class="val" id="d_m_v">10</span></label>
+        <div class="slider-row"><div><input type="range" id="d_m" min="1" max="200" step="1" value="10"><div class="lim"><span>1</span><span>200</span></div></div>
+          <button class="play" data-slider="d_m" title="Avvia/ferma l'animazione">▶</button></div></div>
+      <label><input type="checkbox" id="d_cum"> Mostra la funzione di ripartizione P(X ≤ k)</label>
+      <label><input type="checkbox" id="d_fissi"> Asse x fisso (da 0 a 50)</label>
+    </div>
+    <hr>
+    <button class="btn" id="d_fissa">📌 Fissa la distribuzione attuale</button>
+    <button class="btn" id="d_pulisci">⌫ Cancella le distribuzioni fissate</button>
+    <div class="help" style="margin-top:8px">Le distribuzioni fissate restano nel grafico per il confronto (al massimo 6).</div>
+    <hr>
+    <h4>Proprietà della distribuzione</h4>
+    <div id="d_tab"></div>
+  </div>
+  <div class="main">
+    <div id="d_plot"></div>
+    <div id="d_plot_cum" style="display:none"></div>
+    <p style="margin-top:16px">$$P(X = k) = e^{-\lambda}\,\frac{\lambda^k}{k!}, \qquad k = 0, 1, 2, \dots$$</p>
+    <p>Media e varianza sono entrambe uguali a λ, quindi la deviazione standard è √λ. L'asimmetria vale 1/√λ: è sempre
+      positiva e tende a zero al crescere di λ, per cui con λ grande la distribuzione è ben approssimata da una normale N(λ, λ).</p>
+    <p>La Poisson è il limite della binomiale B(m, p) quando il numero di prove m cresce e la probabilità p = λ/m diminuisce,
+      con media mp = λ costante (eventi rari). Attiva il confronto con la binomiale e aumenta m: le crocette verdi si
+      avvicinano ai bastoncini rossi.</p>
+  </div>
+</div>
+</div>
+
+<!-- ======================= 2. Simulazione di dati ======================= -->
+<div class="tab" id="t2">
+
+<div class="layout">
+  <div class="sidebar">
+     <div class="help" style="font-size: 15px;"> <b>Descrizione.</b> Genera un campione casuale di dimensione <em>n</em> dalla distribuzione di Poisson con parametro λ (numero medio di eventi) e confronta le frequenze relative osservate con le probabilità teoriche <em>P(X = k)</em>. Al crescere di <em>n</em>, le barre si avvicinano ai punti rossi.</div>
+    <div class="fg"><label class="lab">Parametro λ (media): <span class="val" id="lambda_v">3</span></label>
+      <input type="range" id="lambda" min="0.1" max="30" step="0.1" value="3"><div class="lim"><span>0.1</span><span>30</span></div></div>
+    <div class="fg"><label class="lab">Numerosità campionaria (n): <span class="val" id="n_v">100</span></label>
+      <input type="range" id="n" min="5" max="1000000" step="5" value="100"><div class="lim"><span>5</span><span>1.000.000</span></div></div>
+    <div class="fg chk">
+      <label><input type="checkbox" id="show_pmf" checked> Mostra la distribuzione teorica P(X = k)</label>
+      <label><input type="checkbox" id="show_mean"> Mostra la media teorica e quella campionaria</label>
+    </div>
+    <button class="btn" id="resample">↻ Estrai un nuovo campione</button>
+    <hr>
+    <h4>Campione e teoria a confronto</h4>
+    <div id="stats_table"></div>
+  </div>
+
+  <div class="main">
+    <div id="bar_plot"></div>
+    <p style="margin-top:16px">Le barre mostrano le frequenze relative (la loro somma è 1), quindi si possono
+      confrontare direttamente con le probabilità teoriche P(X = k), indicate dai punti rossi. Nella distribuzione di
+      Poisson media e varianza coincidono e sono entrambe uguali a λ: lo si può verificare nella tabella a sinistra.
+      Con λ piccolo la distribuzione è molto asimmetrica; al crescere di λ diventa più simmetrica.</p>
+    <h4>Frequenze relative e probabilità teoriche</h4>
+    <div id="freq_table"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// =====================================================================
+//  La distribuzione di Poisson(λ): distribuzione al variare del parametro
+//  e simulazione di dati
+//  Versione HTML/JavaScript dell'app Shiny
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// ---- generatore casuale con seme (mulberry32) -----------------------------
+let rng = Math.random;
+function setSeed(seed) {
+  let a = Math.floor(Number(seed) || 0) >>> 0;
+  rng = function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---- Poisson: generatore per inversione, probabilità e quantile ------------------
+function rpois1(l) {                          // esatto; con λ ≤ 30 bastano in media λ + 1 passi
+  const u = rng(); let k = 0, p = Math.exp(-l), F = p;
+  while (u > F && p > 0) { k++; p *= l / k; F += p; }
+  return k;
+}
+const lfact = k => { let s = 0; for (let i = 2; i <= k; i++) s += Math.log(i); return s; };
+const dpois = (k, l) => Math.exp(-l + k * Math.log(l) - lfact(k));
+function qpois(prob, l) {                     // più piccolo k con P(X ≤ k) ≥ prob
+  let k = 0, p = Math.exp(-l), F = p;
+  while (F < prob * (1 - 64 * Number.EPSILON)) { k++; p *= l / k; F += p; }
+  return k;
+}
+
+// pretty() di R, per le etichette dell'asse x
+function pretty(lo, hi, ndiv = 5) {
+  const h = 1.5, h5 = 0.5 + 1.5 * h, eps = 1e-10;
+  let cell = hi - lo; if (cell === 0) cell = Math.abs(lo) || 1; else cell /= ndiv;
+  const base = Math.pow(10, Math.floor(Math.log10(cell)));
+  let unit = base, ns;
+  if ((ns = 2 * base) - cell < h * (cell - unit)) { unit = ns;
+    if ((ns = 5 * base) - cell < h5 * (cell - unit)) { unit = ns;
+      if ((ns = 10 * base) - cell < h * (cell - unit)) unit = ns; } }
+  ns = Math.floor(lo / unit + eps); let nu = Math.ceil(hi / unit - eps);
+  while (ns * unit > lo + eps * unit) ns--; while (nu * unit < hi - eps * unit) nu++;
+  const out = []; for (let i = ns; i <= nu; i++) out.push(+(i * unit).toPrecision(12));
+  return out;
+}
+
+// ---- stato: nuovo campione con il pulsante o quando cambiano n o λ -----------------
+let seme = 1, x = null;
+const val = id => Number($(id).value);
+function estrai() {
+  setSeed(seme + 2026);
+  const n = val("n"), l = val("lambda");
+  x = new Int32Array(n);
+  for (let i = 0; i < n; i++) x[i] = rpois1(l);
+}
+
+function render() {
+  const n = x.length, l = val("lambda");
+  let xmax = 0; for (let i = 0; i < n; i++) if (x[i] > xmax) xmax = x[i];
+  // supporto illimitato: da 0 al massimo tra il valore osservato più grande e il quantile 0.999 teorico
+  const m = Math.max(xmax, qpois(0.999, l));
+  const k = Array.from({ length: m + 1 }, (_, i) => i), cnt = new Array(m + 1).fill(0);
+  for (let i = 0; i < n; i++) cnt[x[i]]++;
+  const oss = cnt.map(c => c / n), teo = k.map(v => dpois(v, l));
+  const ymax = Math.max(...oss, ...teo) * 1.15;
+  let s = 0, mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { s += x[i]; if (x[i] < mn) mn = x[i]; if (x[i] > mx) mx = x[i]; }
+  const media = s / n; let ss = 0; for (let i = 0; i < n; i++) ss += (x[i] - media) ** 2;
+  const varianza = ss / (n - 1);
+
+  const tr = [{ type: "bar", x: k, y: oss, width: 0.8, showlegend: false, marker: { color: "lightblue", line: { color: "white", width: 1 } },
+                customdata: cnt, hovertemplate: "k = %{x}<br>frequenza relativa %{y:.4f}<br>%{customdata} valori<extra></extra>" }];
+  const shapes = [];
+  if ($("show_pmf").checked) {
+    const sx = [], sy = []; k.forEach((v, i) => { sx.push(v, v, null); sy.push(0, teo[i], null); });
+    tr.push({ type: "scatter", mode: "lines", x: sx, y: sy, line: { color: "red", width: 1.5 }, showlegend: false, hoverinfo: "skip" });
+    tr.push({ type: "scatter", mode: "markers", x: k, y: teo, marker: { color: "red", size: 9 }, name: "Probabilità teorica P(X = k)",
+              hovertemplate: "k = %{x}<br>P(X = k) = %{y:.4f}<extra></extra>" });
+  }
+  if ($("show_mean").checked) {
+    const vl = (xv, color, dash) => shapes.push({ type: "line", xref: "x", yref: "paper", x0: xv, x1: xv, y0: 0, y1: 1, line: { color, dash, width: 2 } });
+    vl(l, "red", "dash"); vl(media, "darkblue", "dot");
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], line: { color: "red", dash: "dash", width: 2 }, name: "Media teorica λ" });
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], line: { color: "darkblue", dash: "dot", width: 2 }, name: "Media campionaria" });
+  }
+  const dx = (m + 1) * 0.04, ticks = pretty(0, m).filter(t => t >= -0.5 - dx && t <= m + 0.5 + dx);
+  const asse = { showgrid: false, zeroline: false, showline: true, mirror: true, linecolor: "#333", ticks: "outside" };
+  Plotly.react("bar_plot", tr, {
+    font: { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" },
+    title: { text: `Frequenze relative di n = ${n} valori da Poisson(${+l.toPrecision(15)})`, font: { size: 14 } },
+    xaxis: { ...asse, range: [-0.5 - dx, m + 0.5 + dx], tickvals: ticks, title: { text: "k (numero di eventi)" } },
+    yaxis: { ...asse, range: [-0.04 * ymax, ymax * 1.04], title: { text: "Frequenza relativa / probabilità" } },
+    shapes, showlegend: true, legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(0,0,0,0)" },
+    plot_bgcolor: "white", paper_bgcolor: "white", hovermode: "closest", margin: { l: 65, r: 20, t: 50, b: 55 }
+  }, { responsive: true, displaylogo: false });
+
+  const f3 = v => v.toFixed(3);
+  const righe = [["Media", f3(media), f3(l)], ["Varianza", f3(varianza), f3(l)], ["Deviazione standard", f3(Math.sqrt(varianza)), f3(Math.sqrt(l))],
+                 ["Minimo", String(mn), "0"], ["Massimo", String(mx), "∞"]];
+  $("stats_table").innerHTML = `<table><thead><tr><th>Quantità</th><th>Campione</th><th>Teoria</th></tr></thead><tbody>` +
+    righe.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") + "</tbody></table>";
+  $("freq_table").innerHTML = `<table><thead><tr><th>k</th><th>Frequenza relativa</th><th>P(X = k)</th><th>Differenza</th></tr></thead><tbody>` +
+    k.map((v, i) => `<tr><td>${v}</td><td>${oss[i].toFixed(4)}</td><td>${teo[i].toFixed(4)}</td><td>${(oss[i] - teo[i]).toFixed(4)}</td></tr>`).join("") + "</tbody></table>";
+}
+
+// ---- eventi ------------------------------------------------------------------------
+["lambda", "n"].forEach(id => $(id).addEventListener("input", () => { $(id + "_v").textContent = $(id).value; seme++; estrai(); render(); }));
+["show_pmf", "show_mean"].forEach(id => $(id).addEventListener("change", render));
+$("resample").onclick = () => { seme++; estrai(); render(); };
+
+estrai(); render();
+
+// ================= 1. Distribuzione al variare del parametro =============
+const PAL = ["#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#a6761d"];
+let fissate = [];                                    // valori di λ fissati, al massimo 6
+const f1 = v => v.toFixed(1), f4 = v => v.toFixed(4);
+const rgbaHex = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const dnorm = (x, mu, s) => Math.exp(-0.5 * ((x - mu) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+function pnorm(x, mu, s) {                            // errore < 1.2e-7
+  const z = (x - mu) / (s * Math.SQRT2), t = 1 / (1 + 0.5 * Math.abs(z));
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 +
+            t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return z >= 0 ? 1 - r / 2 : r / 2;
+}
+function dbinom(k, n, p) {
+  if (k < 0 || k > n) return 0;
+  if (p === 0) return k === 0 ? 1 : 0;
+  if (p === 1) return k === n ? 1 : 0;
+  let lc = 0; for (let i = 1; i <= k; i++) lc += Math.log((n - k + i) / i);
+  return Math.exp(lc + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+const ppois = (k, l) => { let s = 0; for (let j = 0; j <= k; j++) s += dpois(j, l); return Math.min(1, s); };
+
+// valori di k mostrati: fino al quantile 0.9995 della distribuzione più a destra
+const xmaxD = () => ($("d_fissi").checked ? 50 : Math.max(...[Number($("d_lambda").value), ...fissate].map(l => qpois(0.9995, l)), 5));
+
+function renderDistr() {
+  const l = Number($("d_lambda").value), xmax = xmaxD(), sig = Math.sqrt(l);
+  $("d_lambda_v").textContent = $("d_lambda").value; $("d_m_v").textContent = $("d_m").value;
+  $("box_m").style.display = $("d_binom").checked ? "" : "none";
+  const k = Array.from({ length: xmax + 1 }, (_, i) => i), pk = k.map(v => dpois(v, l));
+  const usaB = $("d_binom").checked, m = Number($("d_m").value), pbOk = l / m <= 1;
+  const pb = usaB && pbOk ? k.map(v => dbinom(v, m, l / m)) : [];
+  const ymax = Math.max(...pk, ...fissate.flatMap(ll => k.map(v => dpois(v, ll))), ...pb) * 1.15;
+  const tr = [], shapes = [], ann = [], cfgP = { responsive: true, displaylogo: false };
+  const font = { family: "Helvetica Neue, Helvetica, Arial, sans-serif", size: 12, color: "#222" };
+  // distribuzioni fissate: punti uniti da una linea sottile
+  fissate.forEach((ll, i) => tr.push({ type: "scatter", mode: "lines+markers", x: k, y: k.map(v => dpois(v, ll)), name: `Poisson(${f1(ll)})`,
+    line: { color: rgbaHex(PAL[i], 0.6), width: 1 }, marker: { color: PAL[i], size: 7 }, hovertemplate: `Poisson(${f1(ll)}): P(X = %{x}) = %{y:.4f}<extra></extra>` }));
+  if ($("d_media").checked) {
+    shapes.push({ type: "rect", x0: l - sig, x1: l + sig, y0: 0, y1: ymax / 1.15, fillcolor: "rgba(0,0,139,0.07)", line: { width: 0 }, layer: "below" });
+    const vl = (x, dash, w) => shapes.push({ type: "line", xref: "x", yref: "paper", x0: x, x1: x, y0: 0, y1: 1, line: { color: "darkblue", dash, width: w } });
+    vl(l, "dash", 2); vl(l - sig, "dot", 1); vl(l + sig, "dot", 1);
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], name: "Media λ", line: { color: "darkblue", dash: "dash", width: 2 } });
+    tr.push({ type: "scatter", mode: "lines", x: [null], y: [null], name: "λ ± √λ", line: { color: "darkblue", dash: "dot", width: 1 } });
+  }
+  // distribuzione attuale: bastoncini
+  const lw = Math.max(2, Math.min(8, 200 / (xmax + 1))), sx = [], sy = [];
+  k.forEach((v, i) => { sx.push(v, v, null); sy.push(0, pk[i], null); });
+  tr.push({ type: "scatter", mode: "lines", x: sx, y: sy, line: { color: "red", width: lw }, showlegend: false, hoverinfo: "skip" });
+  tr.push({ type: "scatter", mode: "markers", x: k, y: pk, marker: { color: "red", size: 7 }, name: `Poisson(${f1(l)}) attuale`,
+            hovertemplate: "P(X = %{x}) = %{y:.4f}<extra></extra>" });
+  const xs = Array.from({ length: 600 }, (_, i) => -0.5 + (xmax + 1) * i / 599);
+  if ($("d_norm").checked)
+    tr.push({ type: "scatter", mode: "lines", x: xs, y: xs.map(v => dnorm(v, l, sig)), name: `N(${f1(l)}, ${f1(l)})`, line: { color: "black", width: 2 }, hoverinfo: "skip" });
+  if (usaB) {
+    if (pbOk) tr.push({ type: "scatter", mode: "markers", x: k.map(v => v + 0.2), y: pb, name: `Binomiale(${m}, ${(l / m).toFixed(4)})`,
+                        marker: { color: "darkgreen", size: 9, symbol: "x-thin-open", line: { width: 2, color: "darkgreen" } },
+                        customdata: k, hovertemplate: "binomiale: P(X = %{customdata}) = %{y:.4f}<extra></extra>" });
+    else ann.push({ xref: "paper", yref: "paper", x: 0.5, y: 1, yanchor: "bottom", showarrow: false, font: { color: "darkgreen", size: 12 },
+                    text: `Binomiale non definita: serve m ≥ λ (ora p = λ/m = ${(l / m).toFixed(2)} > 1)` });
+  }
+  const dx = (xmax + 1) * 0.04;
+  const asseG = (r, t) => ({ range: r, title: { text: t }, showgrid: true, gridcolor: "#ebebeb", zeroline: false, showline: true, linecolor: "#333", ticks: "outside" });
+  Plotly.react("d_plot", tr, { font, title: { text: `Distribuzione di probabilità di Poisson(${f1(l)})`, font: { size: 15 }, y: 0.97 },
+    xaxis: asseG([-0.5 - dx, xmax + 0.5 + dx], "k (numero di eventi)"), yaxis: asseG([-0.04 * ymax, ymax * 1.04], "P(X = k)"),
+    shapes, annotations: ann, showlegend: true, legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(0,0,0,0)" }, hovermode: "closest",
+    plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 60, b: 50 } }, cfgP);
+
+  // funzione di ripartizione: gradini costanti su [k, k + 1)
+  const boxCum = $("d_plot_cum");
+  if ($("d_cum").checked) {
+    boxCum.style.display = "";
+    let c = 0; const Fk = pk.map(v => Math.min(1, (c += v)));
+    const gx = [], gy = [], x0 = [-0.5, ...k], x1 = [...k, xmax + 0.5], y0 = [0, ...Fk];
+    x0.forEach((v, i) => { gx.push(v, x1[i], null); gy.push(y0[i], y0[i], null); });
+    const trC = [
+      { type: "scatter", mode: "lines", x: gx, y: gy, line: { color: "red", width: 2 }, hoverinfo: "skip" },
+      { type: "scatter", mode: "markers", x: k, y: [0, ...Fk.slice(0, -1)], marker: { color: "white", size: 7, line: { color: "red", width: 1.5 } }, hoverinfo: "skip" },
+      { type: "scatter", mode: "markers", x: k, y: Fk, marker: { color: "red", size: 7 }, hovertemplate: "P(X ≤ %{x}) = %{y:.4f}<extra></extra>" }
+    ];
+    if ($("d_norm").checked) trC.push({ type: "scatter", mode: "lines", x: xs, y: xs.map(v => pnorm(v + 0.5, l, sig)), line: { color: "black", width: 1.5 }, hoverinfo: "skip" });
+    Plotly.react(boxCum, trC, { font, title: { text: `Funzione di ripartizione di Poisson(${f1(l)})`, font: { size: 15 } },
+      xaxis: asseG([-0.5 - dx, xmax + 0.5 + dx], "k"), yaxis: asseG([-0.04, 1.04], "P(X ≤ k)"), showlegend: false, hovermode: "closest",
+      plot_bgcolor: "white", paper_bgcolor: "white", margin: { l: 60, r: 15, t: 50, b: 50 } }, cfgP);
+  } else { boxCum.style.display = "none"; Plotly.purge(boxCum); }
+
+  // proprietà; moda: floor(λ), due mode (λ − 1 e λ) se λ è intero
+  const moda = Math.abs(l - Math.round(l)) < 1e-9 && Math.round(l) >= 1 ? `${Math.round(l) - 1} e ${Math.round(l)}` : String(Math.floor(l + 1e-9));
+  $("d_tab").innerHTML = `<table><thead><tr><th>Proprietà</th><th>Valore</th></tr></thead><tbody>
+    <tr><td>Media λ</td><td>${f4(l)}</td></tr><tr><td>Varianza λ</td><td>${f4(l)}</td></tr>
+    <tr><td>Deviazione standard √λ</td><td>${f4(sig)}</td></tr><tr><td>Moda</td><td>${moda}</td></tr>
+    <tr><td>Asimmetria 1/√λ</td><td>${f4(1 / sig)}</td></tr><tr><td>P(X = 0) = e^(−λ)</td><td>${f4(Math.exp(-l))}</td></tr>
+    <tr><td>P(X ≤ λ + 2√λ)</td><td>${f4(ppois(Math.floor(l + 2 * sig), l))}</td></tr></tbody></table>`;
+}
+
+["d_lambda", "d_m", "d_media", "d_norm", "d_binom", "d_cum", "d_fissi"].forEach(id => $(id).addEventListener("input", renderDistr));
+$("d_fissa").onclick = () => {
+  const l = Number($("d_lambda").value);
+  if (!fissate.includes(l)) fissate = [...fissate, l].slice(-6);
+  renderDistr();
+};
+$("d_pulisci").onclick = () => { fissate = []; renderDistr(); };
+
+// animazione dei cursori: un passo ogni 150 ms fino al massimo, senza ripetizione
+const timer = {};
+function ferma(id) { clearInterval(timer[id]); timer[id] = null; document.querySelector(`.play[data-slider=${id}]`).textContent = "▶"; }
+document.querySelectorAll(".play").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.slider, sl = $(id);
+  if (timer[id]) { ferma(id); return; }
+  const passo = Number(sl.step), max = Number(sl.max), dec = (sl.step.split(".")[1] || "").length;
+  if (Number(sl.value) + passo / 2 >= max) sl.value = sl.min;
+  b.textContent = "❚❚";
+  timer[id] = setInterval(() => {
+    const v = Number(sl.value) + passo;
+    if (v > max + passo / 2) { ferma(id); return; }
+    sl.value = v.toFixed(dec); renderDistr();
+    if (Number(sl.value) + passo / 2 >= max) ferma(id);
+  }, 150);
+}));
+
+// ---- schede --------------------------------------------------------------------------
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === b.dataset.tab));
+  if (b.dataset.tab === "t1") renderDistr(); else render();       // ridisegna alla larghezza giusta
+  if (b.dataset.tab !== "t1") ["d_lambda", "d_m"].forEach(id => { if (timer[id]) ferma(id); });
+}));
+
+renderDistr();
+</script>
+<footer>
+    <p> Autore: Salvatore Ingrassia </p>
+</footer>
+
+
+</body>
+</html>
